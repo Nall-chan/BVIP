@@ -31,7 +31,7 @@ Stream eines Videokanals als Medienobjekt, eigene Kachel und PTZ-Steuerung.
 
 - Medienobjekt für den RTSP-Stream (H.264, Kachel-Visualisierung) und/oder den MJPEG-Stream (HTTP, klassisches WebFront). Die Zugangsdaten stammen aus dem Splitter und stehen nur im Medienobjekt.
 - Eigene Kachel mit dem Stream und PTZ-Steuerung (Steuerkreuz, Zoom, Preset-Tasten).
-- PTZ-Befehle (nach Bosch-Dokumentation, mangels PTZ-Testgerät ungetestet). Meldet das Gerät für den Videokanal kein PTZ, zeigt das Formular statt der PTZ-Optionen einen Hinweis, die eigene Kachel nur den Stream, und die PTZ-Befehle melden „Diese Kamera hat kein PTZ.“
+- PTZ-Befehle (nach Bosch-Dokumentation). PTZ gilt als vorhanden, wenn das Gerät für den Videokanal einen PTZ-Controller meldet (Kamera mit eingebautem PTZ) oder eine serielle Schnittstelle des Geräts auf ein PTZ-Protokoll eingestellt ist (Encoder mit externem Kopf, nicht „Transparent“ oder „Terminal“). Die Schnittstelle gilt dann für alle Videokanäle: Der Encoder spricht den Kopf jedes Kanals über die eingestellte Kamera-ID an (erster Videoeingang = Kamera-ID, jeder weitere Eingang eine ID höher). Ist beides nicht der Fall, zeigt das Formular statt der PTZ-Optionen einen Hinweis, die eigene Kachel nur den Stream, und die PTZ-Befehle melden „Diese Kamera hat kein PTZ.“
 
 ## 2. Voraussetzungen
 
@@ -86,7 +86,7 @@ IPS_ApplyChanges(12345);
 Ohne weitere Einstellung zeigt die Kachel der Instanz ihre Medienobjekte. Mit „PTZ-Steuerung in eigener Kachel anzeigen“ (Bereich „PTZ-Steuerung“) zeigt die Instanz stattdessen den Stream des RTSP-Medienobjekts (ohne RTSP das MJPEG-Medienobjekt) mit Zoom und Steuerkreuz über dem Bild: Gedrückt halten bewegt die Kamera, Loslassen stoppt sie. Der Stream läuft über Symcon, die Zugangsdaten erreichen den Browser nicht.
 
 > [!NOTE]
-> Die PTZ-Bedienung ist nach der Bosch-Dokumentation umgesetzt und mangels PTZ-Testgerät ungetestet.
+> Die PTZ-Bedienung ist nach der Bosch-Dokumentation umgesetzt. Geprüft wurde sie an einem Encoder mit seriellem PTZ-Protokoll, aber ohne angeschlossenen Kopf: Das Gerät nimmt die Befehle an, die Bewegung selbst ist ungetestet.
 
 ### WebFront Visualisierung
 

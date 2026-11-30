@@ -47,6 +47,9 @@ class RCPPlusCameraImages extends BVIPLineBase
     private const PTZUnknown = -1;
     private const PTZNo = 0;
     private const PTZYes = 1;
+    /** Modus der seriellen Schnittstelle ohne PTZ (CONF_SERIAL_PORT_APP_VAL) */
+    private const SerialModeTerminal = 0;
+    private const SerialModeTransparent = 255;
     /** Richtungen der Bedienelemente der Kachel => Achse (0 = Pan, 1 = Tilt, 2 = Zoom) und Vorzeichen */
     private const TileDirections = [
         'left'  => [0, -1],
@@ -362,8 +365,39 @@ class RCPPlusCameraImages extends BVIPLineBase
             $this->SendDebug('PTZ available', RCPError::ToString($Reply->Error), 0);
             return;
         }
-        $this->SendDebug('PTZ available', $Reply->Payload ? 'yes' : 'no', 0);
-        $this->WriteAttributeInteger(self::AttributePTZ, $Reply->Payload ? self::PTZYes : self::PTZNo);
+        // CONF_PTZ_CONTROLLER_AVAILABLE meldet nur einen von der Videoanalyse nutzbaren (eingebauten) Controller.
+        // Encoder steuern einen externen Kopf über die serielle Schnittstelle; dort meldet der Befehl false (live geprüft).
+        $Available = (bool) $Reply->Payload || $this->HasSerialPTZ();
+        $this->SendDebug('PTZ available', $Available ? 'yes' : 'no', 0);
+        $this->WriteAttributeInteger(self::AttributePTZ, $Available ? self::PTZYes : self::PTZNo);
+    }
+
+    /**
+     * Prüft, ob eine serielle Schnittstelle des Geräts einen PTZ-Kopf steuert (CONF_SERIAL_PORT_APP_VAL:
+     * 0 Terminal, 255 transparent, sonst Kameratyp bzw. BICOM-Weiterleitung).
+     * Die Schnittstelle ist ein Bus (z. B. RS-485) für alle Videokanäle: Der Encoder adressiert den Kopf
+     * eines Kanals selbst (Kamera-ID des ersten Kanals + Kanal - 1), BICOM-Befehle tragen nur den Videokanal.
+     */
+    private function HasSerialPTZ(): bool
+    {
+        for ($Port = 1; $Port <= $this->GetNbrOfSerialPorts(); $Port++) {
+            $RCPData = new RCPData();
+            $RCPData->Tag = RCPTag::TAG_SERIAL_PORT_APP_VAL;
+            $RCPData->DataType = RCPDataType::RCP_T_OCTET;
+            $RCPData->RW = RCPReadWrite::RCP_DO_READ;
+            $RCPData->Num = $Port;
+            $Reply = $this->Send($RCPData);
+            if ($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) {
+                $this->SendDebug('Serial port ' . $Port, RCPError::ToString($Reply->Error), 0);
+                continue;
+            }
+            $Mode = (int) $Reply->Payload;
+            $this->SendDebug('Serial port ' . $Port, 'mode ' . $Mode, 0);
+            if (($Mode != self::SerialModeTerminal) && ($Mode != self::SerialModeTransparent)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
