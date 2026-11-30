@@ -13,9 +13,6 @@
             "Interface is open": "Verbindung hergestellt",
             "Interface is closed": "Verbindung geschlossen",
             "Interface is an error state. Please check message log for more information.": "Verbindung fehlerhaft. Bitte Meldungprotokoll prüfen für mehr Informationen.",
-            "No connect. Please check adresse.": "Keine Verbindung. Bitte Adresse prüfen.",
-            "Login invalid. Please check password.": "Login Fehler. Bitte Passwort prüfen.",
-            "Could not login.": "Login fehlerhaft.",
             "Device capability read successfully": "Geräte Fähigkeiten lesen erfolgreich",
             "Device capability are unknown": "Geräte Fähigkeiten sind nicht bekannt",
             "No active parent": "Keine aktive übergeordnete Instanz",
@@ -53,7 +50,15 @@
             "Read name": "Name lesen",
             "Write name": "Name schreiben",
             "invalid ClientId2": "ungültige ClientId2",
-            "invalid ClientId": "ungültige ClientId"
+            "invalid ClientId": "ungültige ClientId",
+            "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:",
+            "RCP Plus Splitter": "RCP Plus Splitter",
+            "Bosch Video Splitter": "Bosch Video Splitter",
+            "iqsight Video Splitter": "iqsight Video Splitter",
+            "No connection. Please check address, port and protocol.": "Keine Verbindung. Bitte Adresse, Port und Protokoll prüfen.",
+            "Login failed. Please check user and password.": "Anmeldung fehlgeschlagen. Bitte Benutzer und Passwort prüfen.",
+            "The device closed the connection during login. Please check user and password.": "Das Gerät hat die Verbindung bei der Anmeldung getrennt. Bitte Benutzer und Passwort prüfen.",
+            "Logged in with reduced rights only. Please check the password.": "Nur mit eingeschränkten Rechten angemeldet. Bitte Passwort prüfen."
         }
     }
 }

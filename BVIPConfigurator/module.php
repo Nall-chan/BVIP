@@ -12,17 +12,20 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  * @file          module.php
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2026 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
+ * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  * @version       3.10
  *
  */
 
 /**
- * BVIPConfigurator: Legt die Instanzen eines Geräts an (verbunden mit dem Splitter dieses Konfigurators).
+ * RCPPlusConfigurator: Legt die Instanzen eines Geräts an (verbunden mit dem Splitter dieses Konfigurators).
  */
-class BVIPConfigurator extends BVIPBase
+class RCPPlusConfigurator extends BVIPBase
 {
     /** Module mit Videokanal: GUID => Eigenschaft der Kanalnummer */
+    /** Gemeinsamer Anfang der Modulnamen (module.json) */
+    private const ModuleNamePrefix = 'RCP Plus ';
+
     private const LineModules = [
         BVIPGUID::CamEvents => BVIPProperty::Line,
         BVIPGUID::CamImages => BVIPProperty::Line,
@@ -42,9 +45,14 @@ class BVIPConfigurator extends BVIPBase
         }
         $Capabilities = $this->GetCapability();
         $NbrOfVideoIn = count($Capabilities['Video']['Encoder']);
+        // Kanalnamen einmal lesen (gelten für alle Module mit Videokanal)
+        $LineNames = [];
+        for ($Line = 1; $Line <= $NbrOfVideoIn; $Line++) {
+            $LineNames[$Line] = $this->ReadLineName($Line);
+        }
         $Values = [];
         foreach (self::LineModules as $GUID => $Property) {
-            $Values = array_merge($Values, $this->GetConfiguratorArray($GUID, $Property, $NbrOfVideoIn));
+            $Values = array_merge($Values, $this->GetConfiguratorArray($GUID, $Property, $NbrOfVideoIn, $LineNames));
         }
         $Values = array_merge($Values, $this->GetConfiguratorArray(BVIPGUID::SerialPort, 'Number', (int) $Capabilities['SerialPorts']));
         if ($Capabilities['IO']['Input'] > 0) {
@@ -80,21 +88,24 @@ class BVIPConfigurator extends BVIPBase
      * @param string $GUID            Modul.
      * @param string $ConfigParamName Eigenschaft der Kanal- bzw. Portnummer, leer bei Modulen ohne Nummer.
      * @param int    $MaxValueConfig  Anzahl der Kanäle bzw. Ports.
+     * @param array  $LineNames       Kanalnummer => im Gerät hinterlegter Name (nur Module mit Videokanal).
      */
-    private function GetConfiguratorArray(string $GUID, string $ConfigParamName, int $MaxValueConfig): array
+    private function GetConfiguratorArray(string $GUID, string $ConfigParamName, int $MaxValueConfig, array $LineNames = []): array
     {
         // Ohne Kette und ohne location: Die Konsole verbindet die neue Instanz mit dem Splitter dieses
         // Konfigurators und legt sie in der Wurzel an (Kette und Splitter/IO legt die Discovery an).
-        $ModuleName = substr(IPS_GetModule($GUID)['Aliases'][0], 5);
+        // Typ: Modulname ohne „RCP Plus “, übersetzt (locale.json des Konfigurators)
+        $ModuleName = $this->Translate(str_replace(self::ModuleNamePrefix, '', IPS_GetModule($GUID)['ModuleName']));
         $Instances = $this->GetInstanceList($GUID, $ConfigParamName);
         $Devices = [];
         for ($Index = 1; $Index <= $MaxValueConfig; $Index++) {
             $InstanceID = array_search(($ConfigParamName != '') ? $Index : 0, $Instances, true);
+            $LineName = $LineNames[$Index] ?? '';
             $Device = [
                 'type'       => $ModuleName,
-                'line'       => ($ConfigParamName != '') ? $Index : '',
+                'line'       => ($ConfigParamName != '') ? (($LineName != '') ? $Index . ' - ' . $LineName : (string) $Index) : '',
                 'instanceID' => 0,
-                'name'       => $ModuleName,
+                'name'       => ($LineName != '') ? $LineName : $ModuleName,
                 'location'   => ''
             ];
             if ($InstanceID !== false) {
@@ -114,7 +125,7 @@ class BVIPConfigurator extends BVIPBase
             $Devices[] = [
                 'instanceID' => $InstanceID,
                 'type'       => $ModuleName,
-                'line'       => ($ConfigParamName != '') ? $Line : '',
+                'line'       => ($ConfigParamName != '') ? (string) $Line : '',
                 'name'       => IPS_GetName($InstanceID),
                 'location'   => $this->GetLocation($InstanceID)
             ];

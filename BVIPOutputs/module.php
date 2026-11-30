@@ -12,15 +12,15 @@ require_once __DIR__ . '/../libs/BVIPPinBase.php';
  * @file          module.php
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2026 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
+ * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  * @version       3.10
  *
  */
 
 /**
- * BVIPOutputs: Relaisausgänge des Geräts (schaltbar).
+ * RCPPlusOutputs: Relaisausgänge des Geräts (schaltbar).
  */
-class BVIPOutputs extends BVIPPinBase
+class RCPPlusOutputs extends BVIPPinBase
 {
     protected const IdentPrefix = 'RELAY_';
     protected const VariableName = 'Relay %d';
@@ -67,7 +67,7 @@ class BVIPOutputs extends BVIPPinBase
 
     protected function RegisterPinVariable(string $Ident, int $Index): void
     {
-        $this->RegisterVariableBoolean($Ident, sprintf($this->Translate(static::VariableName), $Index), '~Switch');
+        $this->RegisterVariableBoolean($Ident, sprintf($this->Translate(static::VariableName), $Index), BVIPPresentation::SwitchOnOff());
         $this->EnableAction($Ident);
     }
 }

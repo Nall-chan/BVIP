@@ -40,7 +40,6 @@
             "The credentials are taken from the splitter. Deselecting a media object deletes it.": "Die Zugangsdaten werden aus dem Splitter übernommen. Wird ein Medienobjekt abgewählt, wird es gelöscht.",
             "Video line": "Videokanal",
             "none": "keine",
-            "PTZ (untested, according to Bosch documentation)": "PTZ (ungetestet, nach Bosch-Dokumentation)",
             "Left": "Links",
             "Right": "Rechts",
             "Up": "Hoch",
@@ -57,12 +56,6 @@
             "PTZ command failed": "PTZ-Befehl fehlgeschlagen",
             "Instance has no active parent.": "Die Instanz hat keine aktive übergeordnete Instanz.",
             "Rename instance automatically": "Instanz automatisch umbenennen",
-            "Tile visualization": "Kachel-Visualisierung",
-            "Show own tile with the stream": "Eigene Kachel mit dem Stream anzeigen",
-            "PTZ controls in the tile (untested)": "PTZ-Bedienung in der Kachel (ungetestet)",
-            "Speed (1-15)": "Geschwindigkeit (1-15)",
-            "Size of the controls": "Größe der Bedienelemente",
-            "Opacity": "Deckkraft",
             "Preset buttons (0 = none)": "Preset-Tasten (0 = keine)",
             "No media object for the stream. Please enable RTSP or MJPEG.": "Kein Medienobjekt für den Stream. Bitte RTSP oder MJPEG aktivieren.",
             "Invalid Ident": "Ungültiger Ident",
@@ -77,7 +70,20 @@
             "Stream 2": "Stream 2",
             "px": "px",
             "invalid ClientId2": "ungültige ClientId2",
-            "invalid ClientId": "ungültige ClientId"
+            "invalid ClientId": "ungültige ClientId",
+            "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:",
+            "RCP Plus Camera Images": "RCP Plus Kamerabild",
+            "Bosch Video Camera Images": "Bosch Video Kamerabild",
+            "iqsight Video Camera Images": "iqsight Video Kamerabild",
+            "Show stream": "Stream anzeigen",
+            "Preview": "Vorschau",
+            "PTZ speed (1-15)": "PTZ-Geschwindigkeit (1-15)",
+            "Size of the PTZ controls": "Größe der PTZ-Bedienelemente",
+            "Opacity of the PTZ controls": "Deckkraft der PTZ-Bedienelemente",
+            "PTZ control (untested)": "PTZ-Steuerung (ungetestet)",
+            "The own tile shows the stream with PTZ controls. Without it, the tile visualization shows the media objects of the instance.": "Die eigene Kachel zeigt den Stream mit PTZ-Steuerung. Ohne sie zeigt die Kachel-Visualisierung die Medienobjekte der Instanz.",
+            "Show PTZ control in own tile": "PTZ-Steuerung in eigener Kachel anzeigen",
+            "Test PTZ control (according to Bosch documentation)": "PTZ-Steuerung testen (nach Bosch-Dokumentation)"
         }
     }
 }

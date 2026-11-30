@@ -1,10 +1,10 @@
 [![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 [![Version](https://img.shields.io/badge/Modul%20Version-3.10-blue.svg)]()
-[![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
+[![License](https://img.shields.io/badge/License-Custom--NC--SA-green.svg)](#10-lizenz)  
 [![Version](https://img.shields.io/badge/Symcon%20Version-9.0%20%3E-green.svg)](https://www.symcon.de/de/service/dokumentation/)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
 
-# BVIP Konfigurator <!-- omit in toc -->
+# RCP Plus Konfigurator <!-- omit in toc -->
 
 Legt die Instanzen eines Bosch Video IP Geräts an.
 
@@ -40,11 +40,10 @@ Legt die Instanzen eines Bosch Video IP Geräts an.
 ## 3. Software-Installation
 
 Die Library „BOSCH Video Library“ wird über den Module Store installiert.  
-**Bei kommerzieller Nutzung (z.B. als Errichter oder Integrator) wenden Sie sich bitte an den Autor.**
 
 ## 4. Einrichten der Instanzen in Symcon
 
-Der Konfigurator wird am einfachsten über die [BVIP Discovery](../BVIPDiscovery/README.md) angelegt. Er benötigt einen aktiven [BVIP Splitter](../BVIPSplitter/README.md); ohne Verbindung zeigt das Formular einen Hinweis.
+Der Konfigurator wird am einfachsten über die [RCP Plus Discovery](../BVIPDiscovery/README.md) angelegt. Er benötigt einen aktiven [RCP Plus Splitter](../BVIPSplitter/README.md); ohne Verbindung zeigt das Formular einen Hinweis.
 
 Die Instanz hat keine Eigenschaften.
 
@@ -84,6 +83,8 @@ Schenkungen als Unterstützung für den Autor werden hier akzeptiert:
 
 [![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](https://paypal.me/Nall4chan)  
 
+[![Wunschliste](https://img.shields.io/badge/Wunschliste-Amazon-ff69fb.svg)](https://www.amazon.de/hz/wishlist/ls/YU4AI9AQT9F?ref_=wl_share)
+
 ## 10. Lizenz
 
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+[Custom NC-SA](../LICENSE)

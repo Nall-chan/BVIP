@@ -1,10 +1,10 @@
 [![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 [![Version](https://img.shields.io/badge/Modul%20Version-3.10-blue.svg)]()
-[![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
+[![License](https://img.shields.io/badge/License-Custom--NC--SA-green.svg)](#10-lizenz)  
 [![Version](https://img.shields.io/badge/Symcon%20Version-9.0%20%3E-green.svg)](https://www.symcon.de/de/service/dokumentation/)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
 
-# BVIP Splitter <!-- omit in toc -->
+# RCP Plus Splitter <!-- omit in toc -->
 
 Verbindung zu einem Bosch Video IP Gerät per RCP+.
 
@@ -41,11 +41,10 @@ Verbindung zu einem Bosch Video IP Gerät per RCP+.
 ## 3. Software-Installation
 
 Die Library „BOSCH Video Library“ wird über den Module Store installiert.  
-**Bei kommerzieller Nutzung (z.B. als Errichter oder Integrator) wenden Sie sich bitte an den Autor.**
 
 ## 4. Einrichten der Instanzen in Symcon
 
-Der Splitter wird am einfachsten über die [BVIP Discovery](../BVIPDiscovery/README.md) zusammen mit Konfigurator und Client Socket angelegt.  
+Der Splitter wird am einfachsten über die [RCP Plus Discovery](../BVIPDiscovery/README.md) zusammen mit Konfigurator und Client Socket angelegt.  
 Die Schaltfläche **I/O-Instanz öffnen** öffnet den übergeordneten Client Socket. Dort werden die Adresse (Host) des Geräts und „Aktiv“ eingestellt. Port und TLS-Einstellungen des Client Socket verwaltet der Splitter: Er setzt sie beim Übernehmen passend zum Protokoll.
 
 | Eigenschaft | Name | Typ | Standardwert | Beschreibung |
@@ -53,7 +52,7 @@ Die Schaltfläche **I/O-Instanz öffnen** öffnet den übergeordneten Client Soc
 | Protokoll | Transport | integer | 0 | `0` = RCP+ (TCP-Port 1756), `1` = HTTP, `2` = HTTPS |
 | Port | Port | integer | 0 | `0` = Standard des Protokolls (1756, 80 bzw. 443), sonst der verwendete Port (1–65535), z. B. 8080 |
 | Zertifikat prüfen | VerifyCertificate | boolean | false | Nur bei HTTPS sichtbar: Zertifikat und Hostnamen des Geräts prüfen |
-| Benutzer | User | string | service | Benutzer am Gerät (Bereich „Zugangsdaten“). Standardbenutzer: `service`, `user`, `live` |
+| Benutzer | User | string | service | Benutzer am Gerät (Bereich „Zugangsdaten“). Standardbenutzer: `service`, `user`, `live`. Ohne Leerzeichen, `:` und `+` |
 | Passwort | Password | string |  | Passwort des Benutzers |
 
 Beispiel für das Ändern einer Eigenschaft per Skript:
@@ -65,6 +64,17 @@ IPS_ApplyChanges(12345);
 
 > [!NOTE]
 > Die Geräte nutzen Zertifikate der „Bosch ST Root CA“, die in keinem öffentlichen Zertifikatsspeicher enthalten ist. Daher ist „Zertifikat prüfen“ standardmäßig deaktiviert. Der Aufbau einer HTTPS-Verbindung kann bei manchen Geräten mehrere Sekunden dauern.
+
+**Status der Instanz**
+
+| Status | Bedeutung |
+| :----: | :-------- |
+| 102 | Verbunden und angemeldet |
+| 104 | Verbindung geschlossen (Client Socket inaktiv) |
+| 201 | Keine Verbindung: Adresse, Port oder Protokoll prüfen |
+| 202 | Anmeldung vom Gerät abgelehnt: Benutzer und Passwort prüfen |
+| 203 | Das Gerät hat die Verbindung bei der Anmeldung getrennt (typisch bei HTTP/HTTPS): Benutzer und Passwort prüfen |
+| 204 | Nur mit eingeschränkten Rechten angemeldet: Bei `service`, `user` oder `live` mit falschem Passwort meldet das Gerät eine niedrigere Stufe, wenn diese kein Passwort hat |
 
 ## 5. Statusvariablen
 
@@ -119,6 +129,8 @@ Schenkungen als Unterstützung für den Autor werden hier akzeptiert:
 
 [![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](https://paypal.me/Nall4chan)  
 
+[![Wunschliste](https://img.shields.io/badge/Wunschliste-Amazon-ff69fb.svg)](https://www.amazon.de/hz/wishlist/ls/YU4AI9AQT9F?ref_=wl_share)
+
 ## 10. Lizenz
 
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+[Custom NC-SA](../LICENSE)

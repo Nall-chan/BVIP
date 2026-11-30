@@ -1,11 +1,9 @@
 {
     "id": "{6A046B86-C098-4A96-9038-800AE0BBFA10}",
-    "name": "BVIP VidProc",
+    "name": "RCP Plus Video Analytics",
     "type": 3,
-    "vendor": "BOSCH",
-    "aliases": [
-        "BVIP Video Processor"
-    ],
+    "vendor": "Bosch",
+    "aliases": ["BVIP VidProc","BVIP Video Processor","Bosch Video Analytics","iqsight Video Analytics"],
     "parentRequirements": [
         "{0E1D027B-E420-4F8E-91E7-59FFA485F8FD}"
     ],

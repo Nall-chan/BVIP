@@ -12,15 +12,15 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  * @file          module.php
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2026 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
+ * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  * @version       3.10
  *
  */
 
 /**
- * BVIPSerialPort: Serielle Schnittstelle des Geräts als I/O für andere Instanzen (transparente Daten).
+ * RCPPlusSerialPort: Serielle Schnittstelle des Geräts als I/O für andere Instanzen (transparente Daten).
  */
-class BVIPSerialPort extends BVIPBase
+class RCPPlusSerialPort extends BVIPBase
 {
     /** Datenpaket „Simple“ (RX) an die Kinder */
     private const ToChildren = '{018EF6B5-AB94-40C6-AA53-46943E824ACF}';

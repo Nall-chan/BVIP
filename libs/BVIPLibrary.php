@@ -10,7 +10,7 @@ declare(strict_types=1);
  *
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2026 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
+ * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  *
  * @version       3.10
  */
@@ -99,6 +99,61 @@ class BVIPCapability
 class BVIPPresentation
 {
     public const Enumeration = '{52D9E126-D7D2-2CBB-5E62-4CF7BA7C5D82}';
+    public const ValuePresentation = '{3319437D-7CDE-699D-750A-3C6A3841FA75}';
+    public const Switch = '{60AE6B26-B3E2-BDB1-A3A1-BE232940664B}';
+    /** Farbe für den Alarmzustand (rot, wie im Systemprofil ~Alert) */
+    public const ColorAlarm = 0xFF0000;
+
+    /**
+     * Darstellung „Wertanzeige“ für Alarmzustände (Ersatz für ~Alert): false = OK, true = Alarm (rot).
+     *
+     * @param string $CaptionOk    Beschriftung für false (bereits übersetzt).
+     * @param string $CaptionAlarm Beschriftung für true (bereits übersetzt).
+     */
+    public static function Alert(string $CaptionOk, string $CaptionAlarm): array
+    {
+        $Options = [
+            ['Value' => false, 'Caption' => $CaptionOk, 'IconValue' => '', 'IconActive' => false, 'ColorActive' => false, 'ColorValue' => -1, 'ContentColorActive' => false, 'ContentColorValue' => -1],
+            ['Value' => true, 'Caption' => $CaptionAlarm, 'IconValue' => '', 'IconActive' => false, 'ColorActive' => true, 'ColorValue' => self::ColorAlarm, 'ContentColorActive' => false, 'ContentColorValue' => -1]
+        ];
+        return ['PRESENTATION' => self::ValuePresentation, 'ICON' => 'circle-exclamation', 'OPTIONS' => json_encode($Options)];
+    }
+
+    /**
+     * Darstellung „Wertanzeige“ für Zahlen.
+     *
+     * @param string $Suffix Einheit inkl. führendem Leerzeichen (bereits übersetzt), z. B. ' °C'.
+     * @param int    $Digits Nachkommastellen.
+     * @param string $Icon   Symbol (Font Awesome oder klassisch), leer für keines.
+     */
+    public static function Number(string $Suffix = '', int $Digits = 0, string $Icon = ''): array
+    {
+        return ['PRESENTATION' => self::ValuePresentation, 'SUFFIX' => $Suffix, 'DIGITS' => $Digits, 'ICON' => $Icon];
+    }
+
+    /**
+     * Darstellung „Wertanzeige“ für Prozentwerte 0–100 (Ersatz für ~Intensity.100).
+     */
+    public static function Percent(string $Icon = ''): array
+    {
+        return ['PRESENTATION' => self::ValuePresentation, 'SUFFIX' => ' %', 'DIGITS' => 0, 'MIN' => 0, 'MAX' => 100, 'ICON' => $Icon];
+    }
+
+    /**
+     * Darstellung „Wertanzeige“ für Texte.
+     */
+    public static function Text(string $Icon = ''): array
+    {
+        return ['PRESENTATION' => self::ValuePresentation, 'ICON' => $Icon];
+    }
+
+    /**
+     * Darstellung „Schalter“ (Ersatz für ~Switch).
+     */
+    public static function SwitchOnOff(): array
+    {
+        return ['PRESENTATION' => self::Switch];
+    }
 
     /**
      * Darstellung „Aufzählung“.

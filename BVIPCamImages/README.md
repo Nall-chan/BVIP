@@ -1,10 +1,10 @@
 [![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 [![Version](https://img.shields.io/badge/Modul%20Version-3.10-blue.svg)]()
-[![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
+[![License](https://img.shields.io/badge/License-Custom--NC--SA-green.svg)](#10-lizenz)  
 [![Version](https://img.shields.io/badge/Symcon%20Version-9.0%20%3E-green.svg)](https://www.symcon.de/de/service/dokumentation/)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
 
-# BVIP Camera Images <!-- omit in toc -->
+# RCP Plus Kamerabild <!-- omit in toc -->
 
 Stream eines Videokanals als Medienobjekt, eigene Kachel und PTZ-Steuerung.
 
@@ -30,7 +30,7 @@ Stream eines Videokanals als Medienobjekt, eigene Kachel und PTZ-Steuerung.
 ## 1. Funktionsumfang
 
 - Medienobjekt für den RTSP-Stream (H.264, Kachel-Visualisierung) und/oder den MJPEG-Stream (HTTP, klassisches WebFront). Die Zugangsdaten stammen aus dem Splitter und stehen nur im Medienobjekt.
-- Eigene Kachel mit dem Stream, optional mit PTZ-Bedienung (Steuerkreuz, Zoom, Preset-Tasten).
+- Eigene Kachel mit dem Stream und PTZ-Steuerung (Steuerkreuz, Zoom, Preset-Tasten).
 - PTZ-Befehle (nach Bosch-Dokumentation, mangels PTZ-Testgerät ungetestet).
 
 ## 2. Voraussetzungen
@@ -41,11 +41,10 @@ Stream eines Videokanals als Medienobjekt, eigene Kachel und PTZ-Steuerung.
 ## 3. Software-Installation
 
 Die Library „BOSCH Video Library“ wird über den Module Store installiert.  
-**Bei kommerzieller Nutzung (z.B. als Errichter oder Integrator) wenden Sie sich bitte an den Autor.**
 
 ## 4. Einrichten der Instanzen in Symcon
 
-Die Instanz wird am einfachsten über den [BVIP Konfigurator](../BVIPConfigurator/README.md) angelegt. Bei der manuellen Einrichtung ist sie im Dialog „Instanz hinzufügen“ unter dem Hersteller „BOSCH“ zu finden und wird mit einem [BVIP Splitter](../BVIPSplitter/README.md) verbunden.
+Die Instanz wird am einfachsten über den [RCP Plus Konfigurator](../BVIPConfigurator/README.md) angelegt. Bei der manuellen Einrichtung ist sie im Dialog „Instanz hinzufügen“ unter dem Hersteller „BOSCH“ zu finden und wird mit einem [RCP Plus Splitter](../BVIPSplitter/README.md) verbunden.
 
 | Eigenschaft | Name | Typ | Standardwert | Beschreibung |
 | :---------- | :--- | :-- | :----------- | :----------- |
@@ -56,12 +55,11 @@ Die Instanz wird am einfachsten über den [BVIP Konfigurator](../BVIPConfigurato
 | Medienobjekt anlegen (MJPEG) | MJPEG | boolean | false | Medienobjekt für den MJPEG-Stream; abwählen löscht das Medienobjekt |
 | Bildgröße | JPEGSize | string | XL | `S`, `M`, `L`, `XL` oder `720P` |
 | Qualität | JPEGQuality | integer | 5 | `1` (beste) bis `32` (geringste) |
-| Eigene Kachel mit dem Stream anzeigen | Tile | boolean | true | Kachel mit dem Stream statt der Liste der Statusvariablen |
-| PTZ-Bedienung in der Kachel | TilePTZ | boolean | false | Steuerkreuz und Zoom über dem Bild |
-| Geschwindigkeit | TilePTZSpeed | integer | 8 | Geschwindigkeit der Bedienung in der Kachel (1–15, Zoom höchstens 7) |
-| Größe der Bedienelemente | TileControlSize | integer | 150 | in Pixel (50–400) |
-| Deckkraft | TileControlOpacity | integer | 70 | in Prozent (10–100) |
-| Preset-Tasten | TilePresets | integer | 0 | Anzahl der Tasten für die Presets 1 bis n (`0` = keine) |
+| PTZ-Steuerung in eigener Kachel anzeigen | Tile | boolean | false | Eigene Kachel mit dem Stream und PTZ-Steuerung (Bereich „PTZ-Steuerung“). Ohne die Option zeigt die Kachel-Visualisierung die Medienobjekte der Instanz |
+| PTZ-Geschwindigkeit | TilePTZSpeed | integer | 8 | Geschwindigkeit der Bedienung in der Kachel (1–15, Zoom höchstens 7), nur mit eigener Kachel |
+| Größe der PTZ-Bedienelemente | TileControlSize | integer | 150 | in Pixel (50–400), nur mit eigener Kachel |
+| Deckkraft der PTZ-Bedienelemente | TileControlOpacity | integer | 70 | in Prozent (10–100), nur mit eigener Kachel |
+| Preset-Tasten | TilePresets | integer | 0 | Anzahl der Tasten für die Presets 1 bis n (`0` = keine), nur mit eigener Kachel |
 
 Beispiel für das Ändern einer Eigenschaft per Skript:
 
@@ -83,7 +81,7 @@ IPS_ApplyChanges(12345);
 
 ### Kachel Visualisierung
 
-Mit „Eigene Kachel mit dem Stream anzeigen“ zeigt die Instanz den Stream des RTSP-Medienobjekts (ohne RTSP das MJPEG-Medienobjekt). Der Stream läuft über Symcon, die Zugangsdaten erreichen den Browser nicht. Mit „PTZ-Bedienung in der Kachel“ liegen Zoom und Steuerkreuz über dem Bild: Gedrückt halten bewegt die Kamera, Loslassen stoppt sie.
+Ohne weitere Einstellung zeigt die Kachel der Instanz ihre Medienobjekte. Mit „PTZ-Steuerung in eigener Kachel anzeigen“ (Bereich „PTZ-Steuerung“) zeigt die Instanz stattdessen den Stream des RTSP-Medienobjekts (ohne RTSP das MJPEG-Medienobjekt) mit Zoom und Steuerkreuz über dem Bild: Gedrückt halten bewegt die Kamera, Loslassen stoppt sie. Der Stream läuft über Symcon, die Zugangsdaten erreichen den Browser nicht.
 
 > [!NOTE]
 > Die PTZ-Bedienung ist nach der Bosch-Dokumentation umgesetzt und mangels PTZ-Testgerät ungetestet.
@@ -199,6 +197,8 @@ Schenkungen als Unterstützung für den Autor werden hier akzeptiert:
 
 [![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](https://paypal.me/Nall4chan)  
 
+[![Wunschliste](https://img.shields.io/badge/Wunschliste-Amazon-ff69fb.svg)](https://www.amazon.de/hz/wishlist/ls/YU4AI9AQT9F?ref_=wl_share)
+
 ## 10. Lizenz
 
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+[Custom NC-SA](../LICENSE)

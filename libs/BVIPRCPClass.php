@@ -962,13 +962,11 @@ class RCPData implements IteratorAggregate
                     }
                     break;
                 case RCPDataType::RCP_P_STRING:
-                    $end = strpos($RCPFrame->Payload, chr(0));
-                    $this->Payload = substr($RCPFrame->Payload, 0, $end);
+                    // Nicht jedes Gerät sendet die abschließende Null (live: VRM sendet TAG_REG_MD5_RANDOM ohne)
+                    $this->Payload = self::CutAtNull($RCPFrame->Payload);
                     break;
                 case RCPDataType::RCP_P_UNICODE:
-                    $this->Payload = mb_convert_encoding($RCPFrame->Payload, 'UTF-8', 'UTF-16');
-                    $end = strpos($this->Payload, chr(0));
-                    $this->Payload = substr($this->Payload, 0, $end);
+                    $this->Payload = self::CutAtNull(mb_convert_encoding($RCPFrame->Payload, 'UTF-8', 'UTF-16'));
                     break;
                 case RCPDataType::RCP_P_OCTET:
                     $this->Payload = $RCPFrame->Payload;
@@ -976,6 +974,15 @@ class RCPData implements IteratorAggregate
             }
         }
         $this->DataID = self::IIPSReceiveBVIP;
+    }
+
+    /**
+     * Schneidet einen String an der ersten Null ab; ohne Null bleibt er vollständig.
+     */
+    private static function CutAtNull(string $Value): string
+    {
+        $End = strpos($Value, chr(0));
+        return ($End === false) ? $Value : substr($Value, 0, $End);
     }
 }
 

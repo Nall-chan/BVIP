@@ -3,6 +3,7 @@
         "de": {
             "seconds": "Sekunden",
             "Interval": "Intervall",
+            "Interval (0 = off)": "Intervall (0 = aus)",
             "Rename instance": "Instanz umbenennen",
             "Read Device": "Gerät auslesen",
             "No active parent": "Keine aktive übergeordnete Instanz",
@@ -57,7 +58,12 @@
             "Temperature": "Temperatur",
             "Fan speed": "Lüfterdrehzahl",
             "CPU load": "CPU-Last",
-            "Network link": "Netzwerkverbindung"
+            "Network link": "Netzwerkverbindung",
+            "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:",
+            "rpm": "U/min",
+            "RCP Plus Health": "RCP Plus Gerätezustand",
+            "Bosch Video Health": "Bosch Video Gerätezustand",
+            "iqsight Video Health": "iqsight Video Gerätezustand"
         }
     }
 }

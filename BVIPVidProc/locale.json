@@ -57,7 +57,13 @@
             "Read name": "Name lesen",
             "Write name": "Name schreiben",
             "invalid ClientId2": "ungültige ClientId2",
-            "invalid ClientId": "ungültige ClientId"
+            "invalid ClientId": "ungültige ClientId",
+            "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:",
+            "OK": "OK",
+            "Alarm": "Alarm",
+            "RCP Plus Video Analytics": "RCP Plus Videoanalyse",
+            "Bosch Video Analytics": "Bosch Video Videoanalyse",
+            "iqsight Video Analytics": "iqsight Video Videoanalyse"
         }
     }
 }

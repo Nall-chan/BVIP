@@ -1,27 +1,27 @@
 [![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 [![Version](https://img.shields.io/badge/Modul%20Version-3.10-blue.svg)]()
-[![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
+[![License](https://img.shields.io/badge/License-Custom--NC--SA-green.svg)](#6-lizenz)  
 [![Version](https://img.shields.io/badge/Symcon%20Version-9.0%20%3E-green.svg)](https://www.symcon.de/de/service/dokumentation/)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
 
-# Symcon-Modul: BVIP <!-- omit in toc -->
+# Symcon-Library: RCP Plus für Bosch- und iqsight-Videogeräte <!-- omit in toc -->
 Ermöglicht die Einbindung von RCP+ Geräten in IP-Symcon.  
 
 ## Dokumentation <!-- omit in toc -->
 
 **Inhaltsverzeichnis**
 - [1. Funktionsumfang](#1-funktionsumfang)
-  - [BVIPConfigurator:](#bvipconfigurator)
-  - [BVIPSplitter:](#bvipsplitter)
-  - [BVIPCamEvents:](#bvipcamevents)
-  - [BVIPCamImages:](#bvipcamimages)
-  - [BVIPCamReplay:](#bvipcamreplay)
-  - [BVIPHealth:](#bviphealth)
-  - [BVIPInputs:](#bvipinputs)
-  - [BVIPOutputs:](#bvipoutputs)
-  - [BVIPSerialPort:](#bvipserialport)
-  - [BVIPVidProc:](#bvipvidproc)
-  - [BVIPVirtualInputs:](#bvipvirtualinputs)
+  - [RCP Plus Konfigurator](#rcp-plus-konfigurator)
+  - [RCP Plus Splitter](#rcp-plus-splitter)
+  - [RCP Plus Kamera Ereignisse](#rcp-plus-kamera-ereignisse)
+  - [RCP Plus Kamerabild](#rcp-plus-kamerabild)
+  - [RCP Plus Kamera Wiedergabe](#rcp-plus-kamera-wiedergabe)
+  - [RCP Plus Gerätezustand](#rcp-plus-gerätezustand)
+  - [RCP Plus Eingänge](#rcp-plus-eingänge)
+  - [RCP Plus Ausgänge](#rcp-plus-ausgänge)
+  - [RCP Plus Serielle Schnittstelle](#rcp-plus-serielle-schnittstelle)
+  - [RCP Plus Videoanalyse](#rcp-plus-videoanalyse)
+  - [RCP Plus Virtuelle Eingänge](#rcp-plus-virtuelle-eingänge)
 - [2. Voraussetzungen](#2-voraussetzungen)
 - [3. Software-Installation](#3-software-installation)
 - [4. Einrichten der Instanzen in IP-Symcon](#4-einrichten-der-instanzen-in-ip-symcon)
@@ -33,17 +33,17 @@ Ermöglicht die Einbindung von RCP+ Geräten in IP-Symcon.
 
 ## 1. Funktionsumfang
 
-### [BVIPConfigurator:](BVIPConfigurator/)  
-### [BVIPSplitter:](BVIPSplitter/)  
-### [BVIPCamEvents:](BVIPCamEvents/)  
-### [BVIPCamImages:](BVIPCamImages/)  
-### [BVIPCamReplay:](BVIPCamReplay/)  
-### [BVIPHealth:](BVIPHealth/)  
-### [BVIPInputs:](BVIPInputs/)  
-### [BVIPOutputs:](BVIPOutputs/)  
-### [BVIPSerialPort:](BVIPSerialPort/)  
-### [BVIPVidProc:](BVIPVidProc/)  
-### [BVIPVirtualInputs:](BVIPVirtualInputs/)  
+### [RCP Plus Konfigurator](BVIPConfigurator/)  
+### [RCP Plus Splitter](BVIPSplitter/)  
+### [RCP Plus Kamera Ereignisse](BVIPCamEvents/)  
+### [RCP Plus Kamerabild](BVIPCamImages/)  
+### [RCP Plus Kamera Wiedergabe](BVIPCamReplay/)  
+### [RCP Plus Gerätezustand](BVIPHealth/)  
+### [RCP Plus Eingänge](BVIPInputs/)  
+### [RCP Plus Ausgänge](BVIPOutputs/)  
+### [RCP Plus Serielle Schnittstelle](BVIPSerialPort/)  
+### [RCP Plus Videoanalyse](BVIPVidProc/)  
+### [RCP Plus Virtuelle Eingänge](BVIPVirtualInputs/)  
 
  
 ## 2. Voraussetzungen
@@ -52,15 +52,12 @@ Ermöglicht die Einbindung von RCP+ Geräten in IP-Symcon.
  
 ## 3. Software-Installation
 
-**Symcon 9.0:**  
-   Bei privater Nutzung:
-     Über den 'Module-Store' in IPS.  
-   **Bei kommerzieller Nutzung (z.B. als Errichter oder Integrator) wenden Sie sich bitte an den Autor.**  
+Die Library wird über den Module Store in Symcon installiert.  
 
 ## 4. Einrichten der Instanzen in IP-Symcon
 
 Ist direkt in der Dokumentation der jeweiligen Module beschrieben.  
-Es wird empfohlen die Einrichtung mit dem BVIP Konfigurator zu starten (BVIPConfigurator).  
+Es wird empfohlen, die Einrichtung mit der RCP Plus Discovery zu starten. Sie legt je Gerät Client Socket, Splitter und RCP Plus Konfigurator an.  
 
 ## 5. Anhang
 
@@ -69,18 +66,18 @@ Es wird empfohlen die Einrichtung mit dem BVIP Konfigurator zu starten (BVIPConf
  
 | Modul             | Typ          |Prefix  | GUID                                   |
 | :---------------: | :----------: | :----: | :------------------------------------: |
-| BVIPSplitter      | Splitter     | BVIP   | {58E3A4FB-61F2-4C30-8563-859722F6522D} |
-| BVIPCamEvents     | Device       | BVIP   | {5E82180C-E0AD-489B-BFFB-BA2F9653CD4A} |
-| BVIPCamReplay     | Device       | BVIP   | {95A5679D-1FBE-4ABC-9039-4D98802D337C} |
-| BVIPCamImages     | Device       | BVIP   | {9CD9975F-D6DF-4287-956D-53C65B8675F3} |
-| BVIPHealth        | Device       | BVIP   | {C42D8967-BF82-4D37-8309-2581F484B3BD} |
-| BVIPInputs        | Device       | BVIP   | {1DC90109-FBDD-4F5B-8E29-5E95B8029F20} |
-| BVIPOutputs       | Device       | BVIP   | {C900EEDF-60C3-4BDC-BC7D-39109CA05042} |
-| BVIPSerialPort    | Splitter     | BVIP   | {CBEA6475-2EE1-4EC7-85F0-0B042FED87BB} |
-| BVIPVidProc       | Device       | BVIP   | {6A046B86-C098-4A96-9038-800AE0BBFA10} |
-| BVIPVirtualInputs | Device       | BVIP   | {3B02A316-33AE-4DCF-8AAF-A40453904DFF} |
-| BVIPConfigurator  | Configurator | BVIP   | {F9C6AC71-533B-4F93-8C9C-B348FAA336D2} |
-| BVIPDiscovery     | Discovery    | BVIP   | {7013126D-4AAB-41C2-BAE0-FD7A5C59B89C} |
+| RCP Plus Splitter | Splitter     | BVIP   | {58E3A4FB-61F2-4C30-8563-859722F6522D} |
+| RCP Plus Camera Events | Device       | BVIP   | {5E82180C-E0AD-489B-BFFB-BA2F9653CD4A} |
+| RCP Plus Camera Replay | Device       | BVIP   | {95A5679D-1FBE-4ABC-9039-4D98802D337C} |
+| RCP Plus Camera Images | Device       | BVIP   | {9CD9975F-D6DF-4287-956D-53C65B8675F3} |
+| RCP Plus Health | Device       | BVIP   | {C42D8967-BF82-4D37-8309-2581F484B3BD} |
+| RCP Plus Inputs | Device       | BVIP   | {1DC90109-FBDD-4F5B-8E29-5E95B8029F20} |
+| RCP Plus Outputs | Device       | BVIP   | {C900EEDF-60C3-4BDC-BC7D-39109CA05042} |
+| RCP Plus Serial Port | Splitter     | BVIP   | {CBEA6475-2EE1-4EC7-85F0-0B042FED87BB} |
+| RCP Plus Video Analytics | Device       | BVIP   | {6A046B86-C098-4A96-9038-800AE0BBFA10} |
+| RCP Plus Virtual Inputs | Device       | BVIP   | {3B02A316-33AE-4DCF-8AAF-A40453904DFF} |
+| RCP Plus Configurator | Configurator | BVIP   | {F9C6AC71-533B-4F93-8C9C-B348FAA336D2} |
+| RCP Plus Discovery | Discovery    | BVIP   | {7013126D-4AAB-41C2-BAE0-FD7A5C59B89C} |
 
 ### 2. Changelog
 
@@ -88,6 +85,7 @@ Version 3.10:
 
 > [!IMPORTANT]
 > - Voraussetzung ist jetzt Symcon 9.0.
+> - Neue Namen: Die Library heißt „RCP Plus for Bosch and iqsight Video“, die Module „RCP Plus …“ (z. B. „RCP Plus Splitter“, „RCP Plus Kamera Ereignisse“). Die alten Namen „BVIP …“ sowie „Bosch Video …“ und „iqsight Video …“ finden die Module weiterhin beim Hinzufügen. Bestehende Instanzen behalten ihren Namen, das Präfix `BVIP_` der Befehle bleibt.
 > - Neue Instanzen übernehmen Namen nicht mehr automatisch vom Gerät: „Instanz automatisch umbenennen“ bzw. „Variablen automatisch umbenennen“ ist standardmäßig deaktiviert. Bestehende Instanzen behalten ihre Einstellung.
 > - Cam Images: Die HTMLBox-Variable und der Medientyp HTTP / h.26x entfallen. Stattdessen gibt es je ein Medienobjekt für RTSP (H.264, Kachel-Visualisierung) und MJPEG (HTTP, klassisches WebFront), einzeln wählbar. Die bisherigen Objekte `IMAGE` und `STREAM` werden nicht mehr aktualisiert und können gelöscht werden.
 > - Cam Images und Cam Replay: Die Option „Benutze Authentifizierung“ entfällt. Die Zugangsdaten werden immer aus dem Splitter übernommen und stehen nur im Medienobjekt.
@@ -98,23 +96,26 @@ Version 3.10:
 **Neue Funktionen**  
  - Splitter: RCP+ auch über HTTP oder HTTPS (Webserver des Gerätes), einschließlich Ereignissen. Protokoll, Port und Zertifikatsprüfung sind einstellbar  
  - Discovery: Zeigt die erreichbaren Protokolle mit den vom Gerät gemeldeten Ports an. Beim Anlegen wird das Protokoll gewählt  
- - Cam Images: Eigene Kachel mit dem Stream (über Symcon, ohne Zugangsdaten im Browser), optional mit PTZ-Bedienung und Preset-Tasten  
+ - Cam Images: Optional eigene Kachel mit dem Stream und PTZ-Steuerung (Steuerkreuz, Zoom, Preset-Tasten; Stream über Symcon, ohne Zugangsdaten im Browser). Vorschau der Medienobjekte im Formular  
  - Cam Images: PTZ-Steuerung `BVIP_PTZMove`, `BVIP_PTZStop`, `BVIP_PTZGotoPreset`, `BVIP_PTZSetPreset` und Bedienung im Formular (nach Bosch-Dokumentation, ungetestet)  
 
 **Geändertes Verhalten**  
  - Splitter: Konfigurationsseite überarbeitet. Schaltfläche zum Öffnen der I/O-Instanz, Benutzer als freies Textfeld (die Geräte kennen mehr als die drei Standardbenutzer), Zugangsdaten in einem eigenen Bereich  
+ - Konfigurator: Zeigt die im Gerät hinterlegten Kanalnamen. Neue Kamera-Instanzen erhalten den Kanalnamen als Namen  
  - Discovery: Benutzer als freies Textfeld. Mehrere Geräte unter derselben Adresse (z. B. VRM und Video Streaming Gateway) werden getrennt erkannt  
  - Cam Images: Konfigurationsseite in Bereiche gegliedert  
  - Kamera-Instanzen und Video-Analyse: Die Auswahl des Videokanals zeigt die im Gerät hinterlegten Kanalnamen, die Zusammenfassung den Videokanal statt der Adresse  
  - Kamera-Instanzen, Video-Analyse und SerialPort zeigen im Formular an, wenn der gewählte Videokanal bzw. Port am Gerät nicht existiert  
  - `BVIP_SetName` benennt die Instanz bzw. Variable in Symcon nur noch um, wenn das Umbenennen aktiviert ist  
+ - Splitter: Eigene Status bei fehlgeschlagener Anmeldung: abgelehnt (202), Verbindung vom Gerät bei der Anmeldung getrennt (203, z. B. HTTP/HTTPS) und nur eingeschränkte Rechte (204, Standardbenutzer `service`, `user` oder `live` mit falschem Passwort, das Gerät meldet dann eine niedrigere Stufe). Der Status bleibt stehen, auch wenn das Gerät die Verbindung danach trennt  
  - Passwort und Anmeldedaten erscheinen nicht mehr in den Debug-Ausgaben  
  - Neue Statusvariablen erhalten verständliche, übersetzte Namen (z. B. „Bewegung“, „Temperatur 1“, „CPU 1 Last“); vorhandene Variablen behalten ihren Namen  
- - Health und Cam Replay: Netzwerkverbindung und Steuerung nutzen Darstellungen statt der Variablenprofile `BVIP.LinkState` und `BVIP.ReplayControl` (die alten Profile werden gelöscht, sobald keine Variable sie mehr nutzt)  
+ - Alle Statusvariablen nutzen Darstellungen statt Variablenprofilen (z. B. „OK“/„Alarm“ statt `~Alert`, Schalter statt `~Switch`, Einheiten °C, %, U/min). Vorhandene Variablen werden beim nächsten Lesen umgestellt. Die eigenen Profile `BVIP.LinkState` und `BVIP.ReplayControl` entfallen (die alten Profile werden gelöscht, sobald keine Variable sie mehr nutzt)  
  - Cam Events und Video-Analyse lesen ihren Zustand beim Verbinden sofort  
 
 **Fehlerbehebungen**  
  - `BVIP_SetName` schrieb einen leeren Namen in das Gerät  
+ - Splitter: Geräte, die Texte ohne abschließende Null senden (z. B. Video Recording Manager), konnten sich nicht anmelden  
  - Virtuelle Eingänge und Relais meldeten beim Schalten einen Fehler, obwohl geschaltet wurde  
  - Cam Replay: Die Auswahl des Videokanals im Formular war ohne Wirkung  
 
@@ -139,11 +140,12 @@ Version 1.0:
 
 ### 3. Spenden  
   
-  Die Library ist für die nicht kommerzielle Nutzung kostenlos, Schenkungen als Unterstützung für den Autor werden hier akzeptiert:  
+  Schenkungen als Unterstützung für den Autor werden hier akzeptiert:  
 
 [![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](https://paypal.me/Nall4chan)  
 
+[![Wunschliste](https://img.shields.io/badge/Wunschliste-Amazon-ff69fb.svg)](https://www.amazon.de/hz/wishlist/ls/YU4AI9AQT9F?ref_=wl_share)
+
 ## 6. Lizenz
 
-  IPS-Modul:  
-  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
+  [Custom NC-SA](LICENSE)  

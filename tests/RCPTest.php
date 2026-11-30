@@ -53,6 +53,16 @@ class RCPTest extends TestCase
         $this->assertSame('2f624b405d313b82', $RCPData->Payload);
     }
 
+    public function testDecodeStringWithoutNull(): void
+    {
+        // Wie ReplyMD5Random, aber ohne abschließende Null (Länge 0x10): so antwortet ein VRM (live 2026-11-30)
+        $Packet = hex2bin('ff051030' . '0101' . '0124' . '00000000' . '0000' . '0010' . '32663632346234303564333133623832');
+        $RCPData = new RCPData();
+        $RCPData->FromRCPFrame(new RCPFrame($Packet));
+        $this->assertSame(RCPError::RCP_ERROR_NO_ERROR, $RCPData->Error);
+        $this->assertSame('2f624b405d313b82', $RCPData->Payload);
+    }
+
     public function testDecodeError(): void
     {
         // Fehlerantwort auf CONF_BICOM_COMMAND mit RCP_ERROR_INVALID_SESSION_ID (live, Kamera ohne PTZ)

@@ -1,9 +1,9 @@
 {
     "id": "{7013126D-4AAB-41C2-BAE0-FD7A5C59B89C}",
-    "name": "BVIP Discovery",
+    "name": "RCP Plus Discovery",
     "type": 5,
-    "vendor": "BOSCH",
-    "aliases": [],
+    "vendor": "Bosch",
+    "aliases": ["BVIP Discovery","Bosch Video Discovery","iqsight Video Discovery"],
     "parentRequirements": [],
     "childRequirements": [],
     "implemented": [],

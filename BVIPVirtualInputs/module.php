@@ -12,15 +12,15 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  * @file          module.php
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2026 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
+ * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  * @version       3.10
  *
  */
 
 /**
- * BVIPVirtualInputs: Virtuelle Alarmeingänge des Geräts.
+ * RCPPlusVirtualInputs: Virtuelle Alarmeingänge des Geräts.
  */
-class BVIPVirtualInputs extends BVIPBase
+class RCPPlusVirtualInputs extends BVIPBase
 {
     private const IdentPrefix = 'VIRTUAL_';
     /** Maximale Länge des Alarmtextes (CONF_SET_VIRTUAL_ALARM_ID) */
@@ -136,7 +136,7 @@ class BVIPVirtualInputs extends BVIPBase
     protected function DecodeRCPEvent(RCPData $RCPData): void
     {
         $Ident = self::IdentPrefix . $RCPData->Num;
-        $this->RegisterVariableBoolean($Ident, sprintf($this->Translate('Virtual input %d'), $RCPData->Num), '~Alert');
+        $this->RegisterVariableBoolean($Ident, sprintf($this->Translate('Virtual input %d'), $RCPData->Num), BVIPPresentation::Alert($this->Translate('OK'), $this->Translate('Alarm')));
         $this->SetValueBoolean($Ident, (bool) $RCPData->Payload);
     }
 

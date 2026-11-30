@@ -12,13 +12,13 @@ require_once __DIR__ . '/../libs/BVIPLibrary.php';
  * @file          module.php
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2026 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
+ * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  * @version       3.10
  *
  */
 
 /**
- * BVIPSplitter: Verbindung zum BVIP-Gerät per RCP+ (TCP-Port 1756 oder Tunnel über HTTP/HTTPS).
+ * RCPPlusSplitter: Verbindung zum BVIP-Gerät per RCP+ (TCP-Port 1756 oder Tunnel über HTTP/HTTPS).
  *
  * @property string $ReplyRCPData Gesendete Anfragen (FrameID => Antwort als JSON oder null), serialisiertes Array.
  * @property string $Buffer       Empfangsbuffer (hex-kodiert).
@@ -27,8 +27,9 @@ require_once __DIR__ . '/../libs/BVIPLibrary.php';
  * @property int    $FrameID      Laufende Nummer der Anfragen.
  * @property string $ClientID     ClientID der RCP+ Sitzung (hex-kodiert).
  * @property string $SessionID    SessionID der RCP+ Sitzung (hex-kodiert).
+ * @property int    $LoginError   Status der letzten fehlgeschlagenen Anmeldung (0 = keine), bleibt nach dem Trennen stehen.
  */
-class BVIPSplitter extends IPSModuleStrict
+class RCPPlusSplitter extends IPSModuleStrict
 {
     use \BVIP\DebugHelper,
         \BVIP\BufferHelper,
@@ -68,6 +69,26 @@ class BVIPSplitter extends IPSModuleStrict
     /** Statusvariablen */
     private const VariableFirmware = 'Firmware';
     private const VariableModule = 'Modul';
+    /** Status: keine Verbindung (Adresse, Port oder Protokoll falsch) */
+    private const StatusNoConnection = IS_EBASE + 1;
+    /** Status: Gerät lehnt die Anmeldung ab (Ergebnis 0x00 der Registrierung) */
+    private const StatusLoginFailed = IS_EBASE + 2;
+    /** Status: Gerät trennt die Verbindung während der Anmeldung (typisch beim HTTP-/HTTPS-Tunnel) */
+    private const StatusLoginClosed = IS_EBASE + 3;
+    /** Status: Anmeldung nur mit geringerem Level als für den Standardbenutzer erwartet */
+    private const StatusLoginLevel = IS_EBASE + 4;
+    /** Meldung je Fehlerstatus */
+    private const StatusMessages = [
+        self::StatusNoConnection => 'No connection. Please check address, port and protocol.',
+        self::StatusLoginFailed  => 'Login failed. Please check user and password.',
+        self::StatusLoginClosed  => 'The device closed the connection during login. Please check user and password.',
+        self::StatusLoginLevel   => 'Logged in with reduced rights only. Please check the password.'
+    ];
+    /**
+     * Erwartetes Level der Standardbenutzer nach der Registrierung (CONF_PASSWORD: 1 = user, 2 = service, 3 = live).
+     * Live geprüft: service = 2. Ein falscher Benutzer erhielt Level 1, das Gerät stuft ohne Passwort für „user“ still herunter.
+     */
+    private const LoginLevels = ['user' => 1, 'service' => 2, 'live' => 3];
     /** Semaphore der Sendewarteschlange */
     private const LockReply = 'ReplyRCPData';
 
@@ -293,18 +314,22 @@ class BVIPSplitter extends IPSModuleStrict
             if ($this->ReadPropertyInteger(self::PropertyTransport) != self::TransportRCP) {
                 $this->OpenTunnel();
             }
-            if ($this->StartConnect() !== true) {
-                $this->SetStatus(IS_EBASE + 2);
-                echo $this->Translate('Could not login.') . PHP_EOL;
+            $Status = $this->StartConnect();
+            if ($Status != IS_ACTIVE) {
+                $this->LoginError = $Status;
+                $this->SetStatus($Status);
+                echo $this->Translate(self::StatusMessages[$Status]) . PHP_EOL;
                 return;
             }
+            $this->LoginError = 0;
             $this->ReadDeviceFirmware();
             $this->ReadModuleSlot();
             $this->ReadDeviceCapability();
             $this->SetStatus(IS_ACTIVE);
             return;
         }
-        $this->SetStatus(IS_INACTIVE);
+        // Trennt das Gerät nach einer fehlgeschlagenen Anmeldung die Verbindung, bleibt deren Ursache sichtbar
+        $this->SetStatus(($this->LoginError > 0) ? $this->LoginError : IS_INACTIVE);
     }
 
     protected function RegisterParent(): int
@@ -323,6 +348,7 @@ class BVIPSplitter extends IPSModuleStrict
         $this->FrameID = 0;
         $this->ClientID = '0000';
         $this->SessionID = '00000000';
+        $this->LoginError = 0;
     }
 
     /**
@@ -451,7 +477,7 @@ class BVIPSplitter extends IPSModuleStrict
         }
         $Payload = (string) $Reply->Payload;
         $Firmware = substr($Payload, 4, 2) . '.' . substr($Payload, 6, 2) . '.' . substr($Payload, 0, 4);
-        $this->RegisterVariableString(self::VariableFirmware, $this->Translate('Firmware'));
+        $this->RegisterVariableString(self::VariableFirmware, $this->Translate('Firmware'), BVIPPresentation::Text('microchip'));
         $this->SetValueString(self::VariableFirmware, $Firmware);
         $this->WriteAttributeString(self::AttributeFirmware, $Firmware);
         return true;
@@ -468,7 +494,7 @@ class BVIPSplitter extends IPSModuleStrict
         $RCPData->RW = RCPReadWrite::RCP_DO_READ;
         $Reply = $this->Send($RCPData);
         if (($Reply->Error == RCPError::RCP_ERROR_NO_ERROR) && ((int) $Reply->Payload > 0)) {
-            $this->RegisterVariableInteger(self::VariableModule, $this->Translate('Module slot'));
+            $this->RegisterVariableInteger(self::VariableModule, $this->Translate('Module slot'), BVIPPresentation::Number());
             $this->SetValueInteger(self::VariableModule, (int) $Reply->Payload);
         }
     }
@@ -502,11 +528,13 @@ class BVIPSplitter extends IPSModuleStrict
 
     /**
      * Anmeldung und Registrierung der Meldungen beim Gerät.
+     *
+     * @return int IS_ACTIVE bei Erfolg, sonst der Fehlerstatus (siehe StatusMessages).
      */
-    private function StartConnect(): bool
+    private function StartConnect(): int
     {
         if ($this->Host === '') {
-            return false;
+            return self::StatusNoConnection;
         }
         $RCPData = new RCPData();
         $RCPData->Tag = RCPTag::TAG_REG_MD5_RANDOM;
@@ -514,7 +542,7 @@ class BVIPSplitter extends IPSModuleStrict
         $RCPData->RW = RCPReadWrite::RCP_DO_READ;
         $Reply = $this->Send($RCPData);
         if ($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) {
-            return false;
+            return self::StatusNoConnection;
         }
         // +random_string+++username:password+
         $Random = (string) $Reply->Payload;
@@ -535,12 +563,26 @@ class BVIPSplitter extends IPSModuleStrict
         $RCPData->DataType = RCPDataType::RCP_P_OCTET;
         $RCPData->RW = RCPReadWrite::RCP_DO_WRITE;
         $Reply = $this->Send($RCPData);
-        if (($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) || (substr((string) $Reply->Payload, 0, 1) != "\x01")) {
-            return false;
+        if ($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) {
+            // Keine Antwort: Hat das Gerät die Verbindung getrennt, lag es an der Anmeldung (HTTP-/HTTPS-Tunnel)
+            return $this->HasActiveParent() ? self::StatusNoConnection : self::StatusLoginClosed;
         }
-        $this->ClientID = bin2hex(substr((string) $Reply->Payload, 2, 2));
+        // Antwort: Ergebnis (0x00 fehlgeschlagen, 0x01 erfolgreich), Level, ClientID
+        $Payload = (string) $Reply->Payload;
+        if (substr($Payload, 0, 1) != "\x01") {
+            $this->SendDebug('Login', 'rejected', 0);
+            return self::StatusLoginFailed;
+        }
+        $Level = ord(substr($Payload, 1, 1));
+        $this->SendDebug('Login level', $Level, 0);
+        $Expected = self::LoginLevels[strtolower($User)] ?? 0;
+        if (($Expected > 0) && ($Level != $Expected)) {
+            $this->SendDebug('Login', 'level ' . $Level . ' instead of ' . $Expected, 0);
+            return self::StatusLoginLevel;
+        }
+        $this->ClientID = bin2hex(substr($Payload, 2, 2));
         $this->SendDebug('New ClientID', $this->ClientID, 0);
-        return true;
+        return IS_ACTIVE;
     }
 
     /**

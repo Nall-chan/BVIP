@@ -1,11 +1,9 @@
 {
     "id": "{C900EEDF-60C3-4BDC-BC7D-39109CA05042}",
-    "name": "BVIP Outputs",
+    "name": "RCP Plus Outputs",
     "type": 3,
-    "vendor": "BOSCH",
-    "aliases": [
-        "BVIP Outputs"
-    ],
+    "vendor": "Bosch",
+    "aliases": ["BVIP Outputs","Bosch Video Outputs","iqsight Video Outputs"],
     "parentRequirements": [
         "{0E1D027B-E420-4F8E-91E7-59FFA485F8FD}"
     ],

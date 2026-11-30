@@ -1,11 +1,9 @@
 {
     "id": "{C42D8967-BF82-4D37-8309-2581F484B3BD}",
-    "name": "BVIP Health",
+    "name": "RCP Plus Health",
     "type": 3,
-    "vendor": "BOSCH",
-    "aliases": [
-        "BVIP Health"
-    ],
+    "vendor": "Bosch",
+    "aliases": ["BVIP Health","Bosch Video Health","iqsight Video Health"],
     "parentRequirements": [
         "{0E1D027B-E420-4F8E-91E7-59FFA485F8FD}"
     ],

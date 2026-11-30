@@ -11,26 +11,26 @@ require_once __DIR__ . '/../libs/BVIPLibrary.php';
  * @file          module.php
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
+ * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  * @version       3.1
  *
  */
 
 /**
- * BVIPDiscovery sucht BVIP-Geräte per UDP-Broadcast und legt je Gerät die Kette
+ * RCPPlusDiscovery sucht BVIP-Geräte per UDP-Broadcast und legt je Gerät die Kette
  * Konfigurator → Splitter → Client Socket an. Welche Protokolle (RCP+, HTTP, HTTPS) möglich sind,
  * ergibt sich aus den vom Gerät gemeldeten Ports und einer Erreichbarkeitsprüfung.
  *
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
+ * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  *
  * @version       3.1
  *
  * @example <b>Ohne</b>
  *
  */
-class BVIPDiscovery extends IPSModuleStrict
+class RCPPlusDiscovery extends IPSModuleStrict
 {
     use \BVIP\DebugHelper;
 
@@ -272,7 +272,7 @@ class BVIPDiscovery extends IPSModuleStrict
 
     private function DiscoverDevices(): array
     {
-        $this->LogMessage($this->Translate('Background Discovery of BVIP Devices'), KL_NOTIFY);
+        $this->LogMessage($this->Translate('Background discovery of RCP Plus devices'), KL_NOTIFY);
         $DeviceData = [];
         $socket = socket_create(AF_INET, SOCK_DGRAM, SOL_UDP);
         if (!$socket) {

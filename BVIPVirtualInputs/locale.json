@@ -45,7 +45,13 @@
             "Write name": "Name schreiben",
             "Request State": "Zustand lesen",
             "invalid ClientId2": "ungültige ClientId2",
-            "invalid ClientId": "ungültige ClientId"
+            "invalid ClientId": "ungültige ClientId",
+            "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:",
+            "OK": "OK",
+            "Alarm": "Alarm",
+            "RCP Plus Virtual Inputs": "RCP Plus Virtuelle Eingänge",
+            "Bosch Video Virtual Inputs": "Bosch Video Virtuelle Eingänge",
+            "iqsight Video Virtual Inputs": "iqsight Video Virtuelle Eingänge"
         }
     }
 }

@@ -12,15 +12,15 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  * @file          module.php
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2026 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
+ * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  * @version       3.10
  *
  */
 
 /**
- * BVIPHealth: Temperaturen, Lüfter, CPU-Last und Netzwerkverbindung des Geräts (zyklisch abgefragt).
+ * RCPPlusHealth: Temperaturen, Lüfter, CPU-Last und Netzwerkverbindung des Geräts (zyklisch abgefragt).
  */
-class BVIPHealth extends BVIPBase
+class RCPPlusHealth extends BVIPBase
 {
     use \BVIP\VariableProfileHelper;
 
@@ -142,7 +142,8 @@ class BVIPHealth extends BVIPBase
         if ($State == IS_ACTIVE) {
             $this->Scan();
             $this->UpdateState();
-            $this->SetTimerInterval(self::TimerRequestState, max($this->ReadPropertyInteger(self::PropertyInterval), 1) * 1000);
+            // 0 = zyklische Abfrage aus (wie bis Version 3.0)
+            $this->SetTimerInterval(self::TimerRequestState, max($this->ReadPropertyInteger(self::PropertyInterval), 0) * 1000);
         } else {
             $this->SetTimerInterval(self::TimerRequestState, 0);
         }
@@ -170,7 +171,7 @@ class BVIPHealth extends BVIPBase
             if ($this->Failed($Reply, 'Temperature', $Index)) {
                 continue;
             }
-            $this->RegisterVariableFloat('TEMP_' . $Index, sprintf($this->Translate('Temperature %d'), $Index), '~Temperature');
+            $this->RegisterVariableFloat('TEMP_' . $Index, sprintf($this->Translate('Temperature %d'), $Index), BVIPPresentation::Number(' °C', 1, 'temperature-half'));
             $this->SetValueFloat('TEMP_' . $Index, (int) $Reply->Payload / 10);
         }
 
@@ -185,13 +186,13 @@ class BVIPHealth extends BVIPBase
             if ($this->Failed($Reply, 'Fan speed', $Index)) {
                 continue;
             }
-            $this->RegisterVariableInteger('FAN_SPEED_' . $Index, sprintf($this->Translate('Fan %d speed'), $Index));
+            $this->RegisterVariableInteger('FAN_SPEED_' . $Index, sprintf($this->Translate('Fan %d speed'), $Index), BVIPPresentation::Number(' ' . $this->Translate('rpm'), 0, 'fan'));
             $this->SetValueInteger('FAN_SPEED_' . $Index, (int) $Reply->Payload);
         }
         if ($Count > 0) {
             $Reply = $this->Read(RCPTag::TAG_MINIMUM_FAN_SPEED, RCPDataType::RCP_T_DWORD, 1);
             if (!$this->Failed($Reply, 'Minimum fan speed', 1)) {
-                $this->RegisterVariableInteger('FAN_MINSPEED', $this->Translate('Minimum fan speed'));
+                $this->RegisterVariableInteger('FAN_MINSPEED', $this->Translate('Minimum fan speed'), BVIPPresentation::Number(' ' . $this->Translate('rpm'), 0, 'fan'));
                 $this->SetValueInteger('FAN_MINSPEED', (int) $Reply->Payload);
             }
         }
@@ -220,7 +221,7 @@ class BVIPHealth extends BVIPBase
             ];
             foreach ($Values as $Suffix => [$Name, $Value]) {
                 $Ident = 'CPU_' . $Index . '_' . $Suffix;
-                $this->RegisterVariableInteger($Ident, sprintf($this->Translate($Name), $Index), '~Intensity.100');
+                $this->RegisterVariableInteger($Ident, sprintf($this->Translate($Name), $Index), BVIPPresentation::Percent('microchip'));
                 $this->SetValueInteger($Ident, $Value);
             }
         }

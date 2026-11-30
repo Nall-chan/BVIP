@@ -1,11 +1,9 @@
 {
     "id": "{3B02A316-33AE-4DCF-8AAF-A40453904DFF}",
-    "name": "BVIP VirtualInputs",
+    "name": "RCP Plus Virtual Inputs",
     "type": 3,
-    "vendor": "BOSCH",
-    "aliases": [
-        "BVIP Virtual Inputs"
-    ],
+    "vendor": "Bosch",
+    "aliases": ["BVIP VirtualInputs","BVIP Virtual Inputs","Bosch Video Virtual Inputs","iqsight Video Virtual Inputs"],
     "parentRequirements": [
         "{0E1D027B-E420-4F8E-91E7-59FFA485F8FD}"
     ],

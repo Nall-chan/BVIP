@@ -1,10 +1,10 @@
 [![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 [![Version](https://img.shields.io/badge/Modul%20Version-3.10-blue.svg)]()
-[![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
+[![License](https://img.shields.io/badge/License-Custom--NC--SA-green.svg)](#10-lizenz)  
 [![Version](https://img.shields.io/badge/Symcon%20Version-9.0%20%3E-green.svg)](https://www.symcon.de/de/service/dokumentation/)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
 
-# BVIP Discovery <!-- omit in toc -->
+# RCP Plus Discovery <!-- omit in toc -->
 
 Sucht Bosch Video IP Geräte im Netzwerk.
 
@@ -41,7 +41,6 @@ Sucht Bosch Video IP Geräte im Netzwerk.
 ## 3. Software-Installation
 
 Die Library „BOSCH Video Library“ wird über den Module Store installiert.  
-**Bei kommerzieller Nutzung (z.B. als Errichter oder Integrator) wenden Sie sich bitte an den Autor.**
 
 ## 4. Einrichten der Instanzen in Symcon
 
@@ -49,7 +48,7 @@ Die Instanz ist im Dialog „Instanz hinzufügen“ unter dem Hersteller „BOSC
 
 | Eigenschaft | Name | Typ | Standardwert | Beschreibung |
 | :---------- | :--- | :-- | :----------- | :----------- |
-| Benutzer | User | string | service | Benutzer für neu angelegte Splitter. Standardbenutzer: `service`, `user`, `live` |
+| Benutzer | User | string | service | Benutzer für neu angelegte Splitter. Standardbenutzer: `service`, `user`, `live`. Ohne Leerzeichen, `:` und `+` |
 | Passwort | Password | string |  | Passwort für neu angelegte Splitter |
 
 Beispiel für das Ändern einer Eigenschaft per Skript:
@@ -95,6 +94,8 @@ Schenkungen als Unterstützung für den Autor werden hier akzeptiert:
 
 [![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](https://paypal.me/Nall4chan)  
 
+[![Wunschliste](https://img.shields.io/badge/Wunschliste-Amazon-ff69fb.svg)](https://www.amazon.de/hz/wishlist/ls/YU4AI9AQT9F?ref_=wl_share)
+
 ## 10. Lizenz
 
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+[Custom NC-SA](../LICENSE)

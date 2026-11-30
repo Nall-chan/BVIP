@@ -17,11 +17,6 @@ class ModuleTest extends TestCase
         IPS\Kernel::reset();
         IPS\ModuleLoader::loadLibrary(__DIR__ . '/../library.json');
         parent::setUp();
-        foreach (['~Alert' => VARIABLETYPE_BOOLEAN, '~Switch' => VARIABLETYPE_BOOLEAN, '~Temperature' => VARIABLETYPE_FLOAT, '~Intensity.100' => VARIABLETYPE_INTEGER] as $Profile => $Type) {
-            if (!IPS_VariableProfileExists($Profile)) {
-                IPS_CreateVariableProfile($Profile, $Type);
-            }
-        }
     }
 
     public static function Modules(): array

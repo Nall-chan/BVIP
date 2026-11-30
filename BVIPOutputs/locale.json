@@ -42,7 +42,11 @@
             "Read name": "Name lesen",
             "Write name": "Name schreiben",
             "invalid ClientId2": "ungültige ClientId2",
-            "invalid ClientId": "ungültige ClientId"
+            "invalid ClientId": "ungültige ClientId",
+            "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:",
+            "RCP Plus Outputs": "RCP Plus Ausgänge",
+            "Bosch Video Outputs": "Bosch Video Ausgänge",
+            "iqsight Video Outputs": "iqsight Video Ausgänge"
         }
     }
 }

@@ -1,0 +1,40 @@
+{
+    "_source": "IPS_GetPresentations, Symcon 9.1 (Rust-Edition), 2026-11-30. Parameter je Darstellung; groups nach Variablentyp (0 Boolean, 1 Integer, 2 Float, 3 String).",
+    "{3319437D-7CDE-699D-750A-3C6A3841FA75}": {
+        "name": "Value Presentation",
+        "parameters": ["COLOR", "CONTENT_COLOR", "DISPLAY_TYPE", "ICON", "PERCENTAGE", "PREFIX", "PREVIEW_STYLE", "SHOW_PREVIEW", "SUFFIX", "USAGE_TYPE"],
+        "groups": [
+            {
+                "variableType": [0],
+                "parameters": ["OPTIONS"],
+                "OPTIONS": ["Caption", "ColorActive", "ColorValue", "ContentColorActive", "ContentColorValue", "IconActive", "IconValue", "Value"]
+            },
+            {
+                "variableType": [1, 2],
+                "parameters": ["DECIMAL_SEPARATOR", "DIGITS", "INTERVALS", "INTERVALS_ACTIVE", "MAX", "MIN", "THOUSANDS_SEPARATOR"]
+            },
+            {
+                "variableType": [3],
+                "parameters": ["MULTILINE", "OPTIONS"],
+                "OPTIONS": ["Caption", "ColorActive", "ColorValue", "ContentColorActive", "ContentColorValue", "IconActive", "IconValue", "Value"]
+            }
+        ]
+    },
+    "{60AE6B26-B3E2-BDB1-A3A1-BE232940664B}": {
+        "name": "Switch",
+        "variableType": [0],
+        "parameters": ["GLOW_COLOR", "GLOW_INTENSITY", "ICON_FALSE", "ICON_TRUE", "USAGE_TYPE", "USE_ICON_FALSE"],
+        "groups": []
+    },
+    "{52D9E126-D7D2-2CBB-5E62-4CF7BA7C5D82}": {
+        "name": "Enumeration",
+        "parameters": ["DISPLAY", "ICON", "LAYOUT"],
+        "groups": [
+            {
+                "variableType": [0, 1, 2, 3],
+                "parameters": ["OPTIONS"],
+                "OPTIONS": ["Caption", "Color", "IconActive", "IconValue", "Value"]
+            }
+        ]
+    }
+}

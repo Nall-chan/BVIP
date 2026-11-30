@@ -1,9 +1,9 @@
 {
     "id": "{58E3A4FB-61F2-4C30-8563-859722F6522D}",
-    "name": "BVIP Splitter",
+    "name": "RCP Plus Splitter",
     "type": 2,
-    "vendor": "BOSCH",
-    "aliases": [],
+    "vendor": "Bosch",
+    "aliases": ["BVIP Splitter","Bosch Video Splitter","iqsight Video Splitter"],
     "parentRequirements": [
         "{79827379-F36E-4ADA-8A95-5F8D1DC92FA9}"
     ],

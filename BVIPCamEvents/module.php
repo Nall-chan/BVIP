@@ -12,15 +12,15 @@ require_once __DIR__ . '/../libs/BVIPLineBase.php';
  * @file          module.php
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2026 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
+ * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  * @version       3.10
  *
  */
 
 /**
- * BVIPCamEvents: Videoverlust und Bewegung eines Videokanals.
+ * RCPPlusCameraEvents: Videoverlust und Bewegung eines Videokanals.
  */
-class BVIPCamEvents extends BVIPLineBase
+class RCPPlusCameraEvents extends BVIPLineBase
 {
     /** Statusvariablen: Ident => Name (wird übersetzt) */
     private const VariableVideoLoss = 'VIDEOLOSS';
@@ -71,7 +71,7 @@ class BVIPCamEvents extends BVIPLineBase
 
     private function SetAlarm(string $Ident, bool $Value): void
     {
-        $this->RegisterVariableBoolean($Ident, $this->Translate(self::VariableNames[$Ident]), '~Alert');
+        $this->RegisterVariableBoolean($Ident, $this->Translate(self::VariableNames[$Ident]), BVIPPresentation::Alert($this->Translate('OK'), $this->Translate('Alarm')));
         $this->SetValueBoolean($Ident, $Value);
     }
 }

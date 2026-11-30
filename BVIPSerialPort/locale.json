@@ -58,7 +58,11 @@
             "Set parity": "Parität setzen",
             "Set RS232/RS485 mode": "RS232/RS485-Modus setzen",
             "Set duplex mode": "Duplex-Modus setzen",
-            "Set serial port to transparent": "Serielle Schnittstelle auf transparente Daten setzen"
+            "Set serial port to transparent": "Serielle Schnittstelle auf transparente Daten setzen",
+            "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:",
+            "RCP Plus Serial Port": "RCP Plus Serielle Schnittstelle",
+            "Bosch Video Serial Port": "Bosch Video Serielle Schnittstelle",
+            "iqsight Video Serial Port": "iqsight Video Serielle Schnittstelle"
         }
     }
 }

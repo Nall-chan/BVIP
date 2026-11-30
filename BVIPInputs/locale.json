@@ -36,7 +36,13 @@
             "Read name": "Name lesen",
             "Write name": "Name schreiben",
             "invalid ClientId2": "ungültige ClientId2",
-            "invalid ClientId": "ungültige ClientId"
+            "invalid ClientId": "ungültige ClientId",
+            "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:",
+            "OK": "OK",
+            "Alarm": "Alarm",
+            "RCP Plus Inputs": "RCP Plus Eingänge",
+            "Bosch Video Inputs": "Bosch Video Eingänge",
+            "iqsight Video Inputs": "iqsight Video Eingänge"
         }
     }
 }

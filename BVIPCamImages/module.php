@@ -12,15 +12,15 @@ require_once __DIR__ . '/../libs/BVIPLineBase.php';
  * @file          module.php
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2026 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
+ * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  * @version       3.10
  *
  */
 
 /**
- * BVIPCamImages: Medienobjekte für den Stream eines Videokanals (RTSP, MJPEG), eigene Kachel und PTZ.
+ * RCPPlusCameraImages: Medienobjekte für den Stream eines Videokanals (RTSP, MJPEG), eigene Kachel und PTZ.
  */
-class BVIPCamImages extends BVIPLineBase
+class RCPPlusCameraImages extends BVIPLineBase
 {
     /** Ident des Medienobjekts für den MJPEG-Stream (HTTP, klassisches WebFront) */
     private const MediaMJPEG = 'MJPEG';
@@ -33,7 +33,6 @@ class BVIPCamImages extends BVIPLineBase
     private const PropertyRTSP = 'RTSP';
     private const PropertyStream = 'Stream';
     private const PropertyTile = 'Tile';
-    private const PropertyTilePTZ = 'TilePTZ';
     private const PropertyTilePTZSpeed = 'TilePTZSpeed';
     private const PropertyTileControlSize = 'TileControlSize';
     private const PropertyTileControlOpacity = 'TileControlOpacity';
@@ -64,8 +63,8 @@ class BVIPCamImages extends BVIPLineBase
         $this->RegisterPropertyInteger(self::PropertyJPEGQuality, 5);
         $this->RegisterPropertyBoolean(self::PropertyRTSP, true);
         $this->RegisterPropertyInteger(self::PropertyStream, 1);
-        $this->RegisterPropertyBoolean(self::PropertyTile, true);
-        $this->RegisterPropertyBoolean(self::PropertyTilePTZ, false);
+        // Eigene Kachel mit Stream und PTZ-Steuerung (aus: Standarddarstellung mit den Medienobjekten)
+        $this->RegisterPropertyBoolean(self::PropertyTile, false);
         $this->RegisterPropertyInteger(self::PropertyTilePTZSpeed, 8);
         $this->RegisterPropertyInteger(self::PropertyTileControlSize, 150);
         $this->RegisterPropertyInteger(self::PropertyTileControlOpacity, 70);
@@ -92,26 +91,60 @@ class BVIPCamImages extends BVIPLineBase
     }
 
     /**
-     * Eigene Kachel: Stream über den Proxy von Symcon, optional mit PTZ-Bedienung (nach ONVIF Media Stream).
+     * Interne Funktion des SDK.
+     * Ergänzt in den Bereichen RTSP und MJPEG eine Vorschau des Medienobjekts im Popup (wie ONVIF Media Stream).
+     */
+    public function GetConfigurationForm(): string
+    {
+        $Form = json_decode(parent::GetConfigurationForm(), true);
+        $Media = [self::PropertyRTSP => self::MediaRTSP, self::PropertyMJPEG => self::MediaMJPEG];
+        // Startzustand wie das onChange in form.json: Die Einstellungen der PTZ-Steuerung nur mit eigener Kachel zeigen
+        $Tile = $this->ReadPropertyBoolean(self::PropertyTile);
+        foreach ($Form['elements'] as &$Element) {
+            if (($Element['type'] == 'ExpansionPanel') && (($Element['items'][1]['name'] ?? '') == self::PropertyTile)) {
+                foreach ($Element['items'][2]['items'] as &$Item) {
+                    $Item['visible'] = $Tile;
+                }
+                unset($Item);
+                continue;
+            }
+            if (($Element['type'] != 'ExpansionPanel') || !isset($Element['items'][0]['name'], $Media[$Element['items'][0]['name']])) {
+                continue;
+            }
+            $MediaID = $this->FindIDForIdent($Media[$Element['items'][0]['name']]);
+            if ($MediaID > 0) {
+                $Element['items'][] = [
+                    'type'    => 'PopupButton',
+                    'caption' => 'Show stream',
+                    'popup'   => [
+                        'caption' => 'Preview',
+                        'items'   => [['type' => 'Image', 'center' => true, 'mediaID' => $MediaID]]
+                    ]
+                ];
+            }
+        }
+        unset($Element);
+        return json_encode($Form);
+    }
+
+    /**
+     * Eigene Kachel: Stream über den Proxy von Symcon mit PTZ-Steuerung (nach ONVIF Media Stream).
      */
     public function GetVisualizationTile(): string
     {
-        $Controls = '';
-        if ($this->ReadPropertyBoolean(self::PropertyTilePTZ)) {
-            $Size = min(max($this->ReadPropertyInteger(self::PropertyTileControlSize), 50), 400);
-            $Opacity = sprintf('%F', min(max($this->ReadPropertyInteger(self::PropertyTileControlOpacity), 10), 100) / 100);
-            $Controls = '<div id="controls">'
-                . $this->GetControlSVG('ZoomControl.svg', (int) ($Size / 4), $Size, $Opacity)
-                . $this->GetControlSVG('PanTiltControl.svg', $Size, $Size, $Opacity)
-                . '</div>';
-            $Presets = min(max($this->ReadPropertyInteger(self::PropertyTilePresets), 0), BVIPPTZ::MaxPreset);
-            if ($Presets > 0) {
-                $Controls .= '<div id="presets">';
-                for ($Preset = 1; $Preset <= $Presets; $Preset++) {
-                    $Controls .= '<button type="button" data-preset="' . $Preset . '">' . $Preset . '</button>';
-                }
-                $Controls .= '</div>';
+        $Size = min(max($this->ReadPropertyInteger(self::PropertyTileControlSize), 50), 400);
+        $Opacity = sprintf('%F', min(max($this->ReadPropertyInteger(self::PropertyTileControlOpacity), 10), 100) / 100);
+        $Controls = '<div id="controls">'
+            . $this->GetControlSVG('ZoomControl.svg', (int) ($Size / 4), $Size, $Opacity)
+            . $this->GetControlSVG('PanTiltControl.svg', $Size, $Size, $Opacity)
+            . '</div>';
+        $Presets = min(max($this->ReadPropertyInteger(self::PropertyTilePresets), 0), BVIPPTZ::MaxPreset);
+        if ($Presets > 0) {
+            $Controls .= '<div id="presets">';
+            for ($Preset = 1; $Preset <= $Presets; $Preset++) {
+                $Controls .= '<button type="button" data-preset="' . $Preset . '">' . $Preset . '</button>';
             }
+            $Controls .= '</div>';
         }
         return str_replace('%%controls%%', $Controls, file_get_contents(__DIR__ . '/tile.html'))
             . '<script>window.tileData = ' . json_encode($this->GetTileData()) . ';</script>';

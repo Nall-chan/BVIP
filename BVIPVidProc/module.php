@@ -12,17 +12,17 @@ require_once __DIR__ . '/../libs/BVIPLineBase.php';
  * @file          module.php
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2026 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
+ * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  * @version       3.10
  *
  */
 
 /**
- * BVIPVidProc: Alarme der Videoanalyse (VCA) eines Videokanals.
+ * RCPPlusVideoAnalytics: Alarme der Videoanalyse (VCA) eines Videokanals.
  *
  * @todo VCA Alarme und Task Namen
  */
-class BVIPVidProc extends BVIPLineBase
+class RCPPlusVideoAnalytics extends BVIPLineBase
 {
     /**
      * Statusvariablen: Ident => [Name (wird übersetzt), Byte der Payload, Bitmaske] (CONF_VIPROC_ALARM).
@@ -92,7 +92,7 @@ class BVIPVidProc extends BVIPLineBase
             if (strlen($Payload) <= $Byte) {
                 continue; // Byte fehlt: Variable behält ihren Wert
             }
-            $this->RegisterVariableBoolean($Ident, $this->Translate($Name), '~Alert');
+            $this->RegisterVariableBoolean($Ident, $this->Translate($Name), BVIPPresentation::Alert($this->Translate('OK'), $this->Translate('Alarm')));
             $this->SetValueBoolean($Ident, (ord($Payload[$Byte]) & $Mask) != 0);
         }
     }
