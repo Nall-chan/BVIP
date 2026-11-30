@@ -112,7 +112,7 @@ Version 3.10:
 **Geändertes Verhalten**  
  - Splitter: Konfigurationsseite überarbeitet. Schaltfläche zum Öffnen der I/O-Instanz, Benutzer als freies Textfeld (die Geräte kennen mehr als die drei Standardbenutzer), Zugangsdaten in einem eigenen Bereich  
  - Konfigurator: Zeigt die im Gerät hinterlegten Kanalnamen. Neue Kamera-Instanzen erhalten den Kanalnamen als Namen  
- - Discovery: Benutzer als freies Textfeld. Mehrere Geräte unter derselben Adresse (z. B. VRM und Video Streaming Gateway) werden getrennt erkannt  
+ - Discovery: Benutzer als freies Textfeld. Mehrere Geräte unter derselben Adresse (z. B. VRM und Video Streaming Gateway) werden getrennt erkannt. Die Suche fragt alle Netzwerkschnittstellen gleichzeitig ab, wartet nur noch die von Bosch angegebenen 2 Sekunden auf Antworten und prüft die Ports aller Geräte parallel (Liste nach ca. 2,5 statt über 5 Sekunden). Geräte erscheinen nicht mehr doppelt  
  - Cam Images: Konfigurationsseite in Bereiche gegliedert  
  - Kamera-Instanzen und Video-Analyse: Die Auswahl des Videokanals zeigt die im Gerät hinterlegten Kanalnamen, die Zusammenfassung den Videokanal statt der Adresse  
  - Kamera-Instanzen, Video-Analyse und SerialPort zeigen im Formular an, wenn der gewählte Videokanal bzw. Port am Gerät nicht existiert  

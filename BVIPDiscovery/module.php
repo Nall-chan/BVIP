@@ -47,8 +47,11 @@ class RCPPlusDiscovery extends IPSModuleStrict
         2 => ['Field' => 'HTTPSPort', 'Default' => 443, 'Caption' => 'HTTPS']
     ];
 
-    /** Zeit in Sekunden für die Erreichbarkeitsprüfung je Port */
+    /** Zeit in Sekunden für die Erreichbarkeitsprüfung (alle Ports gleichzeitig) */
     private const PortCheckTimeout = 0.5;
+    /** UDP-Port und Wartezeit in Sekunden für die Antworten auf den Scan (Geräte antworten innerhalb von 2 s) */
+    private const ScanPort = 1757;
+    private const ScanTimeout = 2.5;
 
     /**
      * Interne Funktion des SDK.
@@ -77,12 +80,21 @@ class RCPPlusDiscovery extends IPSModuleStrict
         $Configurators = $this->GetExistingConfigurators();
         $this->SendDebug('Existing', $Configurators, 0);
         $Values = [];
-        foreach ($this->DiscoverDevices() as $Device) {
+        $Devices = $this->DiscoverDevices();
+        // Alle Ports aller Geräte gleichzeitig prüfen
+        $Checks = [];
+        foreach ($Devices as $Index => $Device) {
+            foreach ($this->GetReportedPorts($Device) as $Transport => $Port) {
+                $Checks[$Index . ':' . $Transport] = [$Device['unitIPAddress'], $Port];
+            }
+        }
+        $Reachable = $this->CheckPorts($Checks);
+        foreach ($Devices as $Index => $Device) {
             $Host = $Device['unitIPAddress'];
             $Reported = $this->GetReportedPorts($Device);
             $Available = [];
             foreach ($Reported as $Transport => $Port) {
-                if ($this->CheckPort($Host, $Port)) {
+                if ($Reachable[$Index . ':' . $Transport] ?? false) {
                     $Available[$Transport] = $Port;
                 }
             }
@@ -153,17 +165,49 @@ class RCPPlusDiscovery extends IPSModuleStrict
     }
 
     /**
-     * Prüft, ob ein TCP-Port des Geräts erreichbar ist.
+     * Prüft gleichzeitig, welche TCP-Ports erreichbar sind (asynchroner Verbindungsaufbau, gemeinsame Frist).
+     *
+     * @param array $Checks Schlüssel => [Host, Port]
+     *
+     * @return array Schlüssel => erreichbar
      */
-    private function CheckPort(string $Host, int $Port): bool
+    private function CheckPorts(array $Checks): array
     {
-        $Socket = @stream_socket_client('tcp://' . $Host . ':' . $Port, $ErrNo, $ErrStr, self::PortCheckTimeout);
-        if ($Socket === false) {
-            $this->SendDebug('Port ' . $Host . ':' . $Port, 'not reachable', 0);
-            return false;
+        $Result = [];
+        $Pending = [];
+        foreach ($Checks as $Key => [$Host, $Port]) {
+            $Result[$Key] = false;
+            $Socket = @stream_socket_client('tcp://' . $Host . ':' . $Port, $ErrNo, $ErrStr, self::PortCheckTimeout, STREAM_CLIENT_CONNECT | STREAM_CLIENT_ASYNC_CONNECT);
+            if ($Socket !== false) {
+                $Pending[$Key] = $Socket;
+            }
         }
-        fclose($Socket);
-        return true;
+        $Deadline = microtime(true) + self::PortCheckTimeout;
+        while ((count($Pending) > 0) && (($Left = $Deadline - microtime(true)) > 0)) {
+            $Read = null;
+            $Write = $Pending;
+            $Except = $Pending; // Windows meldet einen fehlgeschlagenen Verbindungsaufbau hier
+            if (@stream_select($Read, $Write, $Except, 0, (int) ($Left * 1000000)) === false) {
+                break;
+            }
+            foreach ($Pending as $Key => $Socket) {
+                if (in_array($Socket, $Write, true) || in_array($Socket, $Except, true)) {
+                    // Verbunden ist der Socket nur, wenn die Gegenstelle bekannt ist
+                    $Result[$Key] = in_array($Socket, $Write, true) && (@stream_socket_get_name($Socket, true) !== false);
+                    fclose($Socket);
+                    unset($Pending[$Key]);
+                }
+            }
+        }
+        foreach ($Pending as $Socket) {
+            fclose($Socket);
+        }
+        foreach ($Result as $Key => $Reachable) {
+            if (!$Reachable) {
+                $this->SendDebug('Port ' . implode(':', $Checks[$Key]), 'not reachable', 0);
+            }
+        }
+        return $Result;
     }
 
     /**
@@ -281,40 +325,85 @@ class RCPPlusDiscovery extends IPSModuleStrict
         socket_bind($socket, '0.0.0.0', 0);
         socket_set_option($socket, SOL_SOCKET, SO_BROADCAST, 1);
         socket_set_option($socket, SOL_SOCKET, SO_REUSEADDR, 1);
-        socket_set_option($socket, SOL_SOCKET, SO_RCVTIMEO, ['sec' => 0, 'usec' => 100000]);
         $Host = '';
         $Port = 0;
         socket_getsockname($socket, $Host, $Port);
         $message = "\x99\x39\xA4\x27" . openssl_random_pseudo_bytes(4) . "\xFF\x00" . pack('n', $Port);
-        if (@socket_sendto($socket, $message, strlen($message), 0, '255.255.255.255', 1757) === false) {
+        // Anfrage gleichzeitig in alle Netze: allgemeiner Broadcast und Broadcast je Netzwerkschnittstelle
+        $Sent = 0;
+        foreach ($this->GetBroadcastAddresses() as $Address) {
+            if (@socket_sendto($socket, $message, strlen($message), 0, $Address, self::ScanPort) !== false) {
+                $Sent++;
+            }
+        }
+        if ($Sent == 0) {
+            socket_close($socket);
             return $DeviceData;
         }
-        usleep(100000);
-        $i = 50;
-        $buf = '';
-        $Name = '';
-        while ($i) {
-            $ret = @socket_recvfrom($socket, $buf, 2048, 0, $Name, $Port);
-            if ($ret == 0) {
-                $i--;
+        // Geräte antworten mit einer zufälligen Verzögerung von bis zu 2 Sekunden (RCP Plus Reference Kap. 1.5)
+        $Received = [];
+        $Deadline = microtime(true) + self::ScanTimeout;
+        while (($Left = $Deadline - microtime(true)) > 0) {
+            $Read = [$socket];
+            $Write = null;
+            $Except = null;
+            if (@socket_select($Read, $Write, $Except, 0, (int) ($Left * 1000000)) < 1) {
                 continue;
             }
-            if (strlen($buf) > 32) {
-                $Xml = @simplexml_load_string($buf);
-                if (($Xml === false) || !isset($Xml->device)) {
-                    $this->SendDebug($Name, 'invalid answer', 0);
-                    continue;
-                }
-                $Data = json_decode(json_encode($Xml->device), true);
-                if (!is_array($Data) || !isset($Data['unitIPAddress'])) {
-                    continue;
-                }
-                $this->SendDebug($Name, $Data, 0);
-                $DeviceData[] = $Data;
+            $buf = '';
+            $Name = '';
+            if (!@socket_recvfrom($socket, $buf, 4096, 0, $Name, $Port) || (strlen($buf) <= 32)) {
+                continue;
             }
+            $Xml = @simplexml_load_string($buf);
+            if (($Xml === false) || !isset($Xml->device)) {
+                $this->SendDebug($Name, 'invalid answer', 0);
+                continue;
+            }
+            $Data = json_decode(json_encode($Xml->device), true);
+            if (!is_array($Data) || !isset($Data['unitIPAddress'])) {
+                continue;
+            }
+            // Ein Gerät antwortet auf jede Anfrage (eine je Broadcast-Adresse); VRM und Gateway teilen sich eine IP, daher mit RCP-Port
+            $Key = $Data['unitIPAddress'] . ':' . ($this->GetReportedPorts($Data)[0] ?? 0);
+            if (isset($Received[$Key])) {
+                continue;
+            }
+            $Received[$Key] = true;
+            $this->SendDebug($Name, $Data, 0);
+            $DeviceData[] = $Data;
         }
         socket_close($socket);
         return $DeviceData;
+    }
+
+    /**
+     * Broadcast-Adressen: 255.255.255.255 und die Broadcast-Adresse jeder IPv4-Schnittstelle (ohne Loopback).
+     * Manche Systeme senden den allgemeinen Broadcast nur über eine Schnittstelle.
+     *
+     * @return string[]
+     */
+    private function GetBroadcastAddresses(): array
+    {
+        $Addresses = ['255.255.255.255'];
+        $Interfaces = function_exists('net_get_interfaces') ? @net_get_interfaces() : false;
+        if (!is_array($Interfaces)) {
+            return $Addresses;
+        }
+        foreach ($Interfaces as $Interface) {
+            foreach ($Interface['unicast'] ?? [] as $Unicast) {
+                if ((($Unicast['family'] ?? 0) != AF_INET) || !isset($Unicast['address'], $Unicast['netmask'])) {
+                    continue;
+                }
+                $Ip = ip2long($Unicast['address']);
+                $Mask = ip2long($Unicast['netmask']);
+                if (($Ip === false) || ($Mask === false) || (($Ip >> 24) == 127)) {
+                    continue;
+                }
+                $Addresses[] = long2ip(($Ip & $Mask) | (~$Mask & 0xFFFFFFFF));
+            }
+        }
+        return array_values(array_unique($Addresses));
     }
 }
 

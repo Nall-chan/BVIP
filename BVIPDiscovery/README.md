@@ -29,7 +29,7 @@ Sucht Bosch Video IP Geräte im Netzwerk.
 
 ## 1. Funktionsumfang
 
-- Findet die Geräte per Broadcast (UDP-Port 1757) im lokalen Netz.
+- Findet die Geräte per Broadcast (UDP-Port 1757) in allen lokalen Netzen (alle Netzwerkschnittstellen gleichzeitig). Die Liste steht nach ca. 2,5 Sekunden bereit.
 - Zeigt die erreichbaren Protokolle mit den vom Gerät gemeldeten Ports (RCP+, HTTP, HTTPS).
 - Legt je Gerät Konfigurator, Splitter und Client Socket an; bei mehreren möglichen Protokollen wird beim Anlegen gewählt.
 
