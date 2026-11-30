@@ -61,9 +61,19 @@ Folgende Statusvariablen werden automatisch angelegt.
 | :---: | :---: | :---------------------------: |
 
 
-## 6. WebFront
+## 6. Visualisierung
 
-Die direkte Darstellung im WebFront ist möglich, es wird aber empfohlen mit Links zu arbeiten.  
+### Kachel Visualisierung
+
+Mit „Eigene Kachel mit dem Stream anzeigen“ (Standard) zeigt die Instanz in der Kachel-Visualisierung den Stream des RTSP-Medienobjekts an (ohne RTSP das MJPEG-Medienobjekt). Der Stream läuft über Symcon, die Zugangsdaten erreichen den Browser nicht.  
+Mit „PTZ-Bedienung in der Kachel“ liegen Zoom und Steuerkreuz über dem Bild: Gedrückt halten bewegt die Kamera, Loslassen stoppt sie. Optional zeigt die Kachel Tasten für die Presets 1 bis n.
+
+> [!NOTE]
+> Die PTZ-Bedienung ist mangels PTZ-Testgerät ungetestet.
+
+### WebFront Visualisierung
+
+Im klassischen WebFront wird das MJPEG-Medienobjekt angezeigt; die Kachel steht dort nicht zur Verfügung.  
 ![WebFront Beispiel](imgs/wf1.png)  
 
 

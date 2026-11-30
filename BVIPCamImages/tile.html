@@ -1,0 +1,164 @@
+<head>
+    <style>
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            overflow: hidden;
+            background: #000;
+        }
+
+        #container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #stream {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        #controls {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            margin: 10px;
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            touch-action: none;
+            user-select: none;
+        }
+
+        #presets {
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            margin: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        #presets button {
+            min-width: 2.2em;
+            padding: 4px 6px;
+            border: none;
+            border-radius: 4px;
+            background: rgba(51, 102, 108, 0.8);
+            color: #fff;
+            cursor: pointer;
+        }
+
+        #message {
+            color: #fff;
+            font-family: sans-serif;
+            padding: 1em;
+            text-align: center;
+        }
+    </style>
+    <script>
+        (function () {
+            'use strict';
+            // Browser-"Zurück" bei maximierter Kachel (siehe Kachel-Regeln): Inhalt wurde per Zurück geladen
+            try {
+                const nav = performance.getEntriesByType('navigation')[0];
+                const frame = window.frameElement;
+                if (nav && nav.type === 'back_forward' && frame && frame.src &&
+                    new URL(frame.src, location.href).search !== location.search) {
+                    history.back();
+                    return;
+                }
+            } catch (e) { /* ohne Zugriff auf das iframe: nichts tun */ }
+
+            let drawn = false;
+
+            function draw(data) {
+                drawn = true;
+                const stream = document.getElementById('stream');
+                const message = document.getElementById('message');
+                if (data.stream) {
+                    stream.src = data.stream;
+                    stream.style.display = '';
+                    message.style.display = 'none';
+                } else {
+                    stream.style.display = 'none';
+                    message.style.display = '';
+                    const text = data.message || '';
+                    message.textContent = (typeof translate === 'function') ? translate(text) : text;
+                }
+            }
+
+            // Daten vom Modul (UpdateVisualizationValue)
+            window.handleMessage = function (message) {
+                draw(JSON.parse(message));
+            };
+
+            function action(ident, value) {
+                if (typeof requestAction === 'function') {
+                    requestAction(ident, value);
+                }
+            }
+
+            function pressed(element, active) {
+                element.childNodes[1].setAttribute('fill', active ? '#5B9BA2' : '#33666C');
+                element.childNodes[3].setAttribute('fill', active ? '#000000' : '#ffffff');
+            }
+
+            function bindControl(element) {
+                const direction = element.id.split('_')[1];
+                let active = false;
+                const start = function (event) {
+                    event.preventDefault();
+                    active = true;
+                    pressed(element, true);
+                    action('PTZStart', direction);
+                };
+                const stop = function () {
+                    if (!active) {
+                        return;
+                    }
+                    active = false;
+                    pressed(element, false);
+                    action('PTZStop', 0);
+                };
+                element.addEventListener('pointerdown', start);
+                element.addEventListener('pointerup', stop);
+                element.addEventListener('pointerleave', stop);
+                element.addEventListener('pointercancel', stop);
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                document.querySelectorAll('#controls g[id]').forEach(bindControl);
+                document.querySelectorAll('#presets button').forEach(function (button) {
+                    button.addEventListener('click', function () {
+                        action('PTZPreset', parseInt(button.dataset.preset, 10));
+                    });
+                });
+                // In der Visu die aktuellen Daten anfordern, sonst (Vorschau) aus den eingebetteten Daten zeichnen
+                if (typeof requestAction === 'function') {
+                    requestAction('TileReload', true);
+                    setTimeout(function () {
+                        if (!drawn) {
+                            draw(window.tileData);
+                        }
+                    }, 2000);
+                } else {
+                    draw(window.tileData);
+                }
+            });
+        })();
+    </script>
+</head>
+
+<body>
+    <div id="container">
+        <img id="stream" alt="" style="display:none">
+        <div id="message" style="display:none"></div>
+        %%controls%%
+    </div>
+</body>

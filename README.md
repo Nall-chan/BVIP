@@ -96,6 +96,7 @@ Version 3.10:
 **Neue Funktionen**  
  - Splitter: RCP+ auch über HTTP oder HTTPS (Webserver des Gerätes), einschließlich Ereignissen. Protokoll, Port und Zertifikatsprüfung sind einstellbar  
  - Discovery: Zeigt die erreichbaren Protokolle mit den vom Gerät gemeldeten Ports an. Beim Anlegen wird das Protokoll gewählt  
+ - Cam Images: Eigene Kachel mit dem Stream (über Symcon, ohne Zugangsdaten im Browser), optional mit PTZ-Bedienung und Preset-Tasten  
  - Cam Images: PTZ-Steuerung `BVIP_PTZMove`, `BVIP_PTZStop`, `BVIP_PTZGotoPreset`, `BVIP_PTZSetPreset` und Bedienung im Formular (nach Bosch-Dokumentation, ungetestet)  
 
 **Geändertes Verhalten**  

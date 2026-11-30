@@ -222,6 +222,57 @@
             ]
         },
         {
+            "type": "ExpansionPanel",
+            "caption": "Tile visualization",
+            "items": [
+                {
+                    "name": "Tile",
+                    "type": "CheckBox",
+                    "caption": "Show own tile with the stream"
+                },
+                {
+                    "name": "TilePTZ",
+                    "type": "CheckBox",
+                    "caption": "PTZ controls in the tile (untested)"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "name": "TilePTZSpeed",
+                            "type": "NumberSpinner",
+                            "caption": "Speed (1-15)",
+                            "minimum": 1,
+                            "maximum": 15
+                        },
+                        {
+                            "name": "TileControlSize",
+                            "type": "NumberSpinner",
+                            "caption": "Size of the controls",
+                            "suffix": "px",
+                            "minimum": 50,
+                            "maximum": 400
+                        },
+                        {
+                            "name": "TileControlOpacity",
+                            "type": "NumberSpinner",
+                            "caption": "Opacity",
+                            "suffix": "%",
+                            "minimum": 10,
+                            "maximum": 100
+                        },
+                        {
+                            "name": "TilePresets",
+                            "type": "NumberSpinner",
+                            "caption": "Preset buttons (0 = none)",
+                            "minimum": 0,
+                            "maximum": 99
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "type": "Label",
             "caption": "The credentials are taken from the splitter. Deselecting a media object deletes it."
         }

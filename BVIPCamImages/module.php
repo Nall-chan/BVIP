@@ -36,6 +36,20 @@ class BVIPCamImages extends BVIPBase
     private const MediaMJPEG = 'MJPEG';
     /** Ident des Medienobjekts für den RTSP-Stream (H.264, Kachel-Visualisierung) */
     private const MediaRTSP = 'RTSP';
+    /** Darstellung der Instanz: Standard bzw. eigene HTML-Kachel (Wert von INSTANCE_VISUALIZATION_TYPE_HTML, die Konstante fehlt vor 9.1) */
+    private const VisualizationTypeDefault = 0;
+    private const VisualizationTypeHTML = 1;
+    /** Gültigkeit des Tokens für den Stream über den Proxy von Symcon in Sekunden (wie im ONVIF-Modul) */
+    private const StreamTokenLifetime = 900;
+    /** Richtungen der Bedienelemente der Kachel => Achse (0 = Pan, 1 = Tilt, 2 = Zoom) und Vorzeichen */
+    private const TileDirections = [
+        'left'  => [0, -1],
+        'right' => [0, 1],
+        'up'    => [1, 1],
+        'down'  => [1, -1],
+        'near'  => [2, 1],
+        'far'   => [2, -1]
+    ];
     protected static $RCPTags = [];
 
     /**
@@ -51,6 +65,12 @@ class BVIPCamImages extends BVIPBase
         $this->RegisterPropertyInteger('JPEGQuality', 5);
         $this->RegisterPropertyBoolean('RTSP', true);
         $this->RegisterPropertyInteger('Stream', 1);
+        $this->RegisterPropertyBoolean('Tile', true);
+        $this->RegisterPropertyBoolean('TilePTZ', false);
+        $this->RegisterPropertyInteger('TilePTZSpeed', 8);
+        $this->RegisterPropertyInteger('TileControlSize', 150);
+        $this->RegisterPropertyInteger('TileControlOpacity', 70);
+        $this->RegisterPropertyInteger('TilePresets', 0);
     }
 
     /**
@@ -69,6 +89,7 @@ class BVIPCamImages extends BVIPBase
         if (!$this->ReadPropertyBoolean('RTSP')) {
             $this->DeleteMediaStream(self::MediaRTSP);
         }
+        $this->SetVisualizationType($this->ReadPropertyBoolean('Tile') ? self::VisualizationTypeHTML : self::VisualizationTypeDefault);
 
         if ($this->HasActiveParent()) {
             $this->IOChangeState(IS_ACTIVE);
@@ -80,6 +101,59 @@ class BVIPCamImages extends BVIPBase
         $data = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
         $data['elements'][0]['options'] = $this->GetVideoLineOptions();
         return json_encode($data);
+    }
+
+    public function RequestAction($Ident, $Value)
+    {
+        if (parent::RequestAction($Ident, $Value)) {
+            return true;
+        }
+        switch ($Ident) {
+            case 'TileReload':
+                // Die Kachel fordert beim Start ihre Daten an (frischer Token für den Stream)
+                $this->UpdateVisualizationValue(json_encode($this->GetTileData()));
+                return true;
+            case 'PTZStart':
+                if (!array_key_exists((string) $Value, self::TileDirections)) {
+                    return false;
+                }
+                [$Axis, $Sign] = self::TileDirections[(string) $Value];
+                $Speed = [0, 0, 0];
+                $Max = ($Axis == 2) ? BVIPPTZ::MaxSpeedZoom : BVIPPTZ::MaxSpeedPanTilt;
+                $Speed[$Axis] = $Sign * min(max($this->ReadPropertyInteger('TilePTZSpeed'), 1), $Max);
+                return $this->PTZMove($Speed[0], $Speed[1], $Speed[2]);
+            case 'PTZStop':
+                return $this->PTZStop();
+            case 'PTZPreset':
+                return $this->PTZGotoPreset((int) $Value);
+        }
+        return false;
+    }
+
+    /**
+     * Eigene Kachel: Stream über den Proxy von Symcon, optional mit PTZ-Bedienung (nach ONVIF Media Stream).
+     */
+    public function GetVisualizationTile()
+    {
+        $Controls = '';
+        if ($this->ReadPropertyBoolean('TilePTZ')) {
+            $Size = min(max($this->ReadPropertyInteger('TileControlSize'), 50), 400);
+            $Opacity = sprintf('%F', min(max($this->ReadPropertyInteger('TileControlOpacity'), 10), 100) / 100);
+            $Controls = '<div id="controls">'
+                . $this->GetControlSVG('ZoomControl.svg', (int) ($Size / 4), $Size, $Opacity)
+                . $this->GetControlSVG('PanTiltControl.svg', $Size, $Size, $Opacity)
+                . '</div>';
+            $Presets = min(max($this->ReadPropertyInteger('TilePresets'), 0), BVIPPTZ::MaxPreset);
+            if ($Presets > 0) {
+                $Controls .= '<div id="presets">';
+                for ($Preset = 1; $Preset <= $Presets; $Preset++) {
+                    $Controls .= '<button type="button" data-preset="' . $Preset . '">' . $Preset . '</button>';
+                }
+                $Controls .= '</div>';
+            }
+        }
+        return str_replace('%%controls%%', $Controls, file_get_contents(__DIR__ . '/tile.html'))
+            . '<script>window.tileData = ' . json_encode($this->GetTileData()) . ';</script>';
     }
 
     /**
@@ -263,6 +337,35 @@ class BVIPCamImages extends BVIPBase
      * @param string $Name  Name beim Anlegen.
      * @param string $Url   Adresse des Streams inkl. Zugangsdaten.
      */
+    /**
+     * Daten der Kachel: Adresse des Streams über den Proxy von Symcon (mit Token, ohne Zugangsdaten)
+     * oder ein Hinweis, wenn kein Medienobjekt vorhanden ist. RTSP wird bevorzugt.
+     */
+    private function GetTileData(): array
+    {
+        $MediaID = @$this->GetIDForIdent(self::MediaRTSP);
+        if (!$MediaID) {
+            $MediaID = @$this->GetIDForIdent(self::MediaMJPEG);
+        }
+        if (!$MediaID) {
+            return ['message' => 'No media object for the stream. Please enable RTSP or MJPEG.'];
+        }
+        $Key = urlencode(base64_encode('token:' . IPS_CreateTemporaryMediaStreamToken($MediaID, self::StreamTokenLifetime)));
+        return ['stream' => '/proxy/' . $MediaID . '?authorization=' . $Key];
+    }
+
+    /**
+     * Bedienelement der Kachel (SVG aus dem ONVIF-Modul desselben Autors) mit Größe und Deckkraft.
+     */
+    private function GetControlSVG(string $File, int $Width, int $Height, string $Opacity): string
+    {
+        return str_replace(
+            ['%%InstanceId%%', '%%width%%', '%%height', '%%opacity%%'],
+            [(string) $this->InstanceID, (string) $Width, (string) $Height, $Opacity],
+            file_get_contents(__DIR__ . '/' . $File)
+        );
+    }
+
     /**
      * Löscht das Medienobjekt mit dem Ident, falls vorhanden (Haken in der Konfiguration abgewählt).
      *

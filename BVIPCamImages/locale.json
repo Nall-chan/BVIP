@@ -56,7 +56,15 @@
             "Preset must be between 1 and 99.": "Das Preset muss zwischen 1 und 99 liegen.",
             "PTZ command failed": "PTZ-Befehl fehlgeschlagen",
             "Instance has no active parent.": "Die Instanz hat keine aktive übergeordnete Instanz.",
-            "Rename instance automatically": "Instanz automatisch umbenennen"
+            "Rename instance automatically": "Instanz automatisch umbenennen",
+            "Tile visualization": "Kachel-Visualisierung",
+            "Show own tile with the stream": "Eigene Kachel mit dem Stream anzeigen",
+            "PTZ controls in the tile (untested)": "PTZ-Bedienung in der Kachel (ungetestet)",
+            "Speed (1-15)": "Geschwindigkeit (1-15)",
+            "Size of the controls": "Größe der Bedienelemente",
+            "Opacity": "Deckkraft",
+            "Preset buttons (0 = none)": "Preset-Tasten (0 = keine)",
+            "No media object for the stream. Please enable RTSP or MJPEG.": "Kein Medienobjekt für den Stream. Bitte RTSP oder MJPEG aktivieren."
         }
     }
 }
