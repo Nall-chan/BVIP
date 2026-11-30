@@ -37,9 +37,13 @@ class RCPPlusCameraImages extends BVIPLineBase
     private const PropertyTileControlSize = 'TileControlSize';
     private const PropertyTileControlOpacity = 'TileControlOpacity';
     private const PropertyTilePresets = 'TilePresets';
-    /** Darstellung der Instanz: Standard bzw. eigene HTML-Kachel (Wert von INSTANCE_VISUALIZATION_TYPE_HTML, die Konstante fehlt vor 9.1) */
+    /**
+     * Darstellung der Instanz: Standard, eigene HTML-Kachel bzw. HTML-Kachel auch im Vollbild (ab 9.1).
+     * Werte von INSTANCE_VISUALIZATION_TYPE_*; die Konstanten fehlen in älteren Versionen und werden nie direkt genutzt.
+     */
     private const VisualizationTypeDefault = 0;
     private const VisualizationTypeHTML = 1;
+    private const VisualizationTypeHTMLFullscreen = 2;
     /** Gültigkeit des Tokens für den Stream über den Proxy von Symcon in Sekunden (wie im ONVIF-Modul) */
     private const StreamTokenLifetime = 900;
     /** Attribut: PTZ des Videokanals laut Gerät (CONF_PTZ_CONTROLLER_AVAILABLE) */
@@ -85,7 +89,7 @@ class RCPPlusCameraImages extends BVIPLineBase
      */
     public function ApplyChanges(): void
     {
-        $this->SetVisualizationType($this->ReadPropertyBoolean(self::PropertyTile) ? self::VisualizationTypeHTML : self::VisualizationTypeDefault);
+        $this->SetVisualizationType($this->ReadPropertyBoolean(self::PropertyTile) ? $this->GetTileVisualizationType() : self::VisualizationTypeDefault);
         parent::ApplyChanges();
         if (IPS_GetKernelRunlevel() != KR_READY) {
             return;
@@ -370,6 +374,15 @@ class RCPPlusCameraImages extends BVIPLineBase
         $Available = (bool) $Reply->Payload || $this->HasSerialPTZ();
         $this->SendDebug('PTZ available', $Available ? 'yes' : 'no', 0);
         $this->WriteAttributeInteger(self::AttributePTZ, $Available ? self::PTZYes : self::PTZNo);
+    }
+
+    /**
+     * Typ der eigenen Kachel: ab Symcon 9.1 auch im Vollbild (maximiert) als HTML-Kachel, davor nur im Raster.
+     * Die Kernel-Konstante dient nur zur Erkennung der Version.
+     */
+    private function GetTileVisualizationType(): int
+    {
+        return defined('INSTANCE_VISUALIZATION_TYPE_HTML_FULLSCREEN') ? self::VisualizationTypeHTMLFullscreen : self::VisualizationTypeHTML;
     }
 
     /**

@@ -83,7 +83,7 @@ IPS_ApplyChanges(12345);
 
 ### Kachel Visualisierung
 
-Ohne weitere Einstellung zeigt die Kachel der Instanz ihre Medienobjekte. Mit „PTZ-Steuerung in eigener Kachel anzeigen“ (Bereich „PTZ-Steuerung“) zeigt die Instanz stattdessen den Stream des RTSP-Medienobjekts (ohne RTSP das MJPEG-Medienobjekt) mit Zoom und Steuerkreuz über dem Bild: Gedrückt halten bewegt die Kamera, Loslassen stoppt sie. Der Stream läuft über Symcon, die Zugangsdaten erreichen den Browser nicht.
+Ohne weitere Einstellung zeigt die Kachel der Instanz ihre Medienobjekte. Mit „PTZ-Steuerung in eigener Kachel anzeigen“ (Bereich „PTZ-Steuerung“) zeigt die Instanz stattdessen den Stream des RTSP-Medienobjekts (ohne RTSP das MJPEG-Medienobjekt) mit Zoom und Steuerkreuz über dem Bild: Gedrückt halten bewegt die Kamera, Loslassen stoppt sie. Der Stream läuft über Symcon, die Zugangsdaten erreichen den Browser nicht. Ab Symcon 9.1 zeigt auch die maximierte Kachel Stream und PTZ-Steuerung, davor nur die Kachel im Raster.
 
 > [!NOTE]
 > Die PTZ-Bedienung ist nach der Bosch-Dokumentation umgesetzt. Geprüft wurde sie an einem Encoder mit seriellem PTZ-Protokoll, aber ohne angeschlossenen Kopf: Das Gerät nimmt die Befehle an, die Bewegung selbst ist ungetestet.
