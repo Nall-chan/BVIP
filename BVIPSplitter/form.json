@@ -1,28 +1,81 @@
 {
     "elements": [
         {
-            "name": "User",
-            "type": "Select",
-            "caption": "Authority",
-            "options": [
+            "type": "RowLayout",
+            "items": [
                 {
-                    "caption": "live",
-                    "value": "live"
+                    "name": "OpenIO",
+                    "type": "OpenObjectButton",
+                    "caption": "Open I/O instance",
+                    "objectID": 0
                 },
                 {
-                    "caption": "user",
-                    "value": "user"
-                },
-                {
-                    "caption": "service",
-                    "value": "service"
+                    "type": "Label",
+                    "caption": "Host and 'Open' are set in the I/O instance (Client Socket)."
                 }
             ]
         },
         {
-            "name": "Password",
-            "type": "PasswordTextBox",
-            "caption": "Password"
+            "type": "RowLayout",
+            "items": [
+                {
+                    "name": "Transport",
+                    "type": "Select",
+                    "caption": "Protocol",
+                    "onChange": "IPS_RequestAction($id, 'FormTransport', $Transport);",
+                    "options": [
+                        {
+                            "caption": "RCP+",
+                            "value": 0
+                        },
+                        {
+                            "caption": "HTTP",
+                            "value": 1
+                        },
+                        {
+                            "caption": "HTTPS",
+                            "value": 2
+                        }
+                    ]
+                },
+                {
+                    "name": "Port",
+                    "type": "NumberSpinner",
+                    "caption": "Port (0 = default)",
+                    "minimum": 0,
+                    "maximum": 65535
+                },
+                {
+                    "name": "VerifyCertificate",
+                    "type": "CheckBox",
+                    "caption": "Verify certificate"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Credentials",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Default users of the devices: service, user, live"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "name": "User",
+                            "type": "ValidationTextBox",
+                            "caption": "User"
+                        },
+                        {
+                            "name": "Password",
+                            "type": "PasswordTextBox",
+                            "caption": "Password"
+                        }
+                    ]
+                }
+            ]
         }
     ],
     "status": [

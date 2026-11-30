@@ -10,7 +10,7 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  *
  * @package       BVIP
  * @file          module.php
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  * @version       3.1
@@ -21,7 +21,7 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  * BVIPOutputs Klasse implementiert eine Device für Ausgänge.
  * Erweitert BVIPBase.
  *
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  *
@@ -39,7 +39,7 @@ class BVIPOutputs extends BVIPBase
     public function Create()
     {
         parent::Create();
-        $this->RegisterPropertyBoolean('Rename', true);
+        $this->RegisterPropertyBoolean('Rename', false);
         $this->RegisterAttributeInteger('Number', 0);
     }
 
@@ -105,11 +105,8 @@ class BVIPOutputs extends BVIPBase
         /* @var $RCPReplyData RCPData */
         $RCPReplyData = $this->Send($RCPData);
         if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            if ($RCPReplyData->Payload != $Value) {
-                trigger_error($this->InstanceID . ':' . $this->Translate('Error write RelayState.'), E_USER_NOTICE);
-
-                return false;
-            }
+            // Die Antwort des Geräts enthält den Zustand vor dem Schreiben (live geprüft),
+            // der neue Zustand folgt als Message. Kein Fehler ist daher Erfolg.
             $this->SetValueBoolean($Ident, $Value);
 
             return true;
@@ -196,6 +193,7 @@ class BVIPOutputs extends BVIPBase
         $RCPData->Tag = RCPTag::TAG_RELAIS_NAME;
         $RCPData->DataType = RCPDataType::RCP_P_UNICODE;
         $RCPData->RW = RCPReadWrite::RCP_DO_WRITE;
+        $RCPData->Payload = $Name;
         $result = [];
         preg_match('/\d+/', $Ident, $result);
         $RCPData->Num = (int) $result[0];
@@ -203,8 +201,8 @@ class BVIPOutputs extends BVIPBase
         /* @var $RCPReplyData RCPData */
         if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
             $vid = $this->GetOrCreateVariable($Ident);
-            if (IPS_GetName($vid) != $Name) {
-                IPS_SetName($vid, $RCPReplyData->Payload);
+            if ($this->ReadPropertyBoolean('Rename') && (IPS_GetName($vid) != $Name)) {
+                IPS_SetName($vid, $Name);
             }
 
             return true;

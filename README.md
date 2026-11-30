@@ -1,5 +1,5 @@
 [![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
-[![Version](https://img.shields.io/badge/Modul%20Version-3.00-blue.svg)]()
+[![Version](https://img.shields.io/badge/Modul%20Version-3.10-blue.svg)]()
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
 [![Version](https://img.shields.io/badge/Symcon%20Version-5.1%20%3E-green.svg)](https://www.symcon.de/forum/threads/30857-IP-Symcon-5-1-%28Stable%29-Changelog)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
@@ -84,6 +84,25 @@ Es wird empfohlen die Einrichtung mit dem BVIP Konfigurator zu starten (BVIPConf
 
 ### 2. Changelog
 
+Version 3.10:  
+
+> [!IMPORTANT]
+> - Neue Instanzen übernehmen Namen nicht mehr automatisch vom Gerät: „Instanz umbenennen“ bzw. „Variablen umbenennen“ ist standardmäßig deaktiviert. Bestehende Instanzen behalten ihre Einstellung.
+> - Cam Images: Die HTMLBox enthält keine Zugangsdaten mehr. Mit der Option für die Anmeldung werden Zugangsdaten nur noch im Medienobjekt verwendet, im Browser fragt das Gerät selbst danach.
+
+**Neue Funktionen**  
+ - Splitter: RCP+ auch über HTTP oder HTTPS (Webserver des Gerätes), einschließlich Ereignissen. Protokoll, Port und Zertifikatsprüfung sind einstellbar  
+
+**Geändertes Verhalten**  
+ - Splitter: Konfigurationsseite überarbeitet. Schaltfläche zum Öffnen der I/O-Instanz, Benutzer als freies Textfeld (die Geräte kennen mehr als die drei Standardbenutzer), Zugangsdaten in einem eigenen Bereich  
+ - Kamera-Instanzen, Video-Analyse und SerialPort zeigen im Formular an, wenn der gewählte Videokanal bzw. Port am Gerät nicht existiert  
+ - `BVIP_SetName` benennt die Instanz bzw. Variable in Symcon nur noch um, wenn das Umbenennen aktiviert ist  
+ - Passwort und Anmeldedaten erscheinen nicht mehr in den Debug-Ausgaben  
+
+**Fehlerbehebungen**  
+ - `BVIP_SetName` schrieb einen leeren Namen in das Gerät  
+ - Virtuelle Eingänge und Relais meldeten beim Schalten einen Fehler, obwohl geschaltet wurde  
+
 Version 3.0:  
  - Release für IPS 5.1 und den Module-Store  
  - Replay-Instanz hinzugefügt (beta)  
@@ -107,7 +126,7 @@ Version 1.0:
   
   Die Library ist für die nicht kommerzielle Nutzung kostenlos, Schenkungen als Unterstützung für den Autor werden hier akzeptiert:  
 
-<a href="https://www.paypal.com/donate?hosted_button_id=G2SLW2MEMQZH2" target="_blank"><img src="https://www.paypalobjects.com/de_DE/DE/i/btn/btn_donate_LG.gif" border="0" /></a>
+[![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](https://paypal.me/Nall4chan)  
 
 ## 6. Lizenz
 

@@ -10,7 +10,7 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  *
  * @package       BVIP
  * @file          module.php
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  * @version       3.1
@@ -21,7 +21,7 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  * BVIPSerialPort Klasse implementiert einen Splitter für den seriellen Anschluss.
  * Erweitert BVIPBase.
  *
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  *
@@ -67,7 +67,12 @@ class BVIPSerialPort extends BVIPBase
     {
         $Ports = @$this->GetNbrOfSerialPorts();
         if ($Ports == 0) {
-            return '{"elements":[{"type":"Label","caption":"Device has no serial port!"}]}';
+            // Statusliste aus form.json behalten, damit der Fehlerstatus im Formular erklärt wird
+            $data = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
+            return json_encode([
+                'elements' => [['type' => 'Label', 'caption' => 'Device has no serial port!']],
+                'status'   => $data['status']
+            ]);
         } else {
             $data = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
             $Options = [];

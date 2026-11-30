@@ -10,7 +10,7 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  *
  * @package       BVIP
  * @file          module.php
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  * @version       3.1
@@ -21,7 +21,7 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  * BVIPViProc Klasse implementiert eine Device für VCA.
  * Erweitert BVIPBase.
  *
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  *

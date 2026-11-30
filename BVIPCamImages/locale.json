@@ -26,7 +26,8 @@
             "invalid session id": "ungültige Session ID",
             "try later": "später versuchen",
             "Command specific error": "Kommando spezifischer Fehler",
-            "Adress format error": "Adressformat Fehler"
+            "Adress format error": "Adressformat Fehler",
+            "The selected video line does not exist on this device.": "Den gewählten Videokanal gibt es an diesem Gerät nicht."
         }
     }
 }

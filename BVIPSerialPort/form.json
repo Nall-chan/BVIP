@@ -120,5 +120,12 @@
                 }
             ]
         }
+    ],
+    "status": [
+        {
+            "code": 202,
+            "icon": "error",
+            "caption": "The selected serial port does not exist on this device."
+        }
     ]
 }

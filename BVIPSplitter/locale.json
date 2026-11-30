@@ -1,8 +1,15 @@
 {
     "translations": {
         "de": {
-            "Authority": "Berechtigung",
+            "User": "Benutzer",
             "Password": "Passwort",
+            "Credentials": "Zugangsdaten",
+            "Default users of the devices: service, user, live": "Standardbenutzer der Geräte: service, user, live",
+            "Open I/O instance": "I/O-Instanz öffnen",
+            "Host and 'Open' are set in the I/O instance (Client Socket).": "Host und „Aktiv“ werden in der I/O-Instanz (Client Socket) eingestellt.",
+            "Protocol": "Protokoll",
+            "Port (0 = default)": "Port (0 = Standard)",
+            "Verify certificate": "Zertifikat prüfen",
             "Interface is open": "Verbindung hergestellt",
             "Interface is closed": "Verbindung geschlossen",
             "Interface is an error state. Please check message log for more information.": "Verbindung fehlerhaft. Bitte Meldungprotokoll prüfen für mehr Informationen.",

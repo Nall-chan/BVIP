@@ -296,5 +296,12 @@
                 }
             ]
         }
+    ],
+    "status": [
+        {
+            "code": 202,
+            "icon": "error",
+            "caption": "The selected video line does not exist on this device."
+        }
     ]
 }

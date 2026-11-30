@@ -10,7 +10,7 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  *
  * @package       BVIP
  * @file          module.php
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  * @version       3.1
@@ -21,7 +21,7 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  * BVIPCamReplay Klasse implementiert eine Device für die Einbindung eines Wiedergabestream.
  * Erweitert BVIPBase.
  *
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  *
@@ -39,7 +39,7 @@ class BVIPCamReplay extends BVIPBase
     public function Create()
     {
         parent::Create();
-        $this->RegisterPropertyBoolean('Rename', true);
+        $this->RegisterPropertyBoolean('Rename', false);
         $this->RegisterPropertyBoolean('UseAuth', false);
         $this->RegisterPropertyInteger('Line', 1);
         $this->RegisterPropertyInteger('Recording', 1);
@@ -137,16 +137,17 @@ class BVIPCamReplay extends BVIPBase
                 $Host = IPS_GetProperty($IOId, 'Host');
             }
         }
+        $Auth = '';
         if ($Host == '') {
             $Url = '';
         } else {
             if ($this->ReadPropertyBoolean('UseAuth')) {
                 if ($Pass != '') {
-                    $Host = $User . ':' . $Pass . '@' . $Host;
+                    $Auth = rawurlencode($User) . ':' . rawurlencode($Pass) . '@';
                 }
             }
             $Speed = $this->GetValue('CONTROL');
-            $Url = 'rtsp://' . $Host . '?rec=1&rnd=' . $this->InstanceID . '&line=' . $line . '&inst=' . $stream . '&seek=0xFFFFFFFF&speed=' . $Speed;
+            $Url = 'rtsp://' . $Auth . $Host . '?rec=1&rnd=' . $this->InstanceID . '&line=' . $line . '&inst=' . $stream . '&seek=0xFFFFFFFF&speed=' . $Speed;
         }
         $mid = @$this->GetIDForIdent('STREAM');
         if ($mid == false) {
@@ -156,7 +157,8 @@ class BVIPCamReplay extends BVIPBase
             IPS_SetIdent($mid, 'STREAM');
         }
         IPS_SetMediaFile($mid, $Url, false);
-        $this->SendDebug('URL', $Url, 0);
+        // Zugangsdaten nie im Klartext im Debug ausgeben
+        $this->SendDebug('URL', ($Auth === '') ? $Url : str_replace($Auth, '***:***@', $Url), 0);
     }
 
     public function RequestName()
@@ -210,12 +212,13 @@ class BVIPCamReplay extends BVIPBase
         $RCPData->Tag = RCPTag::TAG_CAMNAME;
         $RCPData->DataType = RCPDataType::RCP_P_UNICODE;
         $RCPData->RW = RCPReadWrite::RCP_DO_WRITE;
+        $RCPData->Payload = $Name;
         $RCPData->Num = $Line;
         $RCPReplyData = $this->Send($RCPData);
         /* @var $RCPReplyData RCPData */
         if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            if (IPS_GetName($this->InstanceID) != $Name) {
-                IPS_SetName($this->InstanceID, $RCPReplyData->Payload);
+            if ($this->ReadPropertyBoolean('Rename') && (IPS_GetName($this->InstanceID) != $Name)) {
+                IPS_SetName($this->InstanceID, $Name);
             }
 
             return true;

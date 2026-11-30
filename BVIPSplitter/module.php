@@ -11,7 +11,7 @@ eval('namespace BVIPSplitter {?>' . file_get_contents(__DIR__ . '/../libs/helper
  *
  * @package       BVIP
  * @file          module.php
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  * @version       3.1
@@ -22,7 +22,7 @@ eval('namespace BVIPSplitter {?>' . file_get_contents(__DIR__ . '/../libs/helper
  * BVIPSplitter Klasse für die Kommunikation mit dem BVIP Device.
  * Erweitert IPSModule.
  *
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  *
@@ -47,10 +47,25 @@ class BVIPSplitter extends IPSModule
         \bvip\Semaphore,
         \bvip\UTF8Coder,
         \BVIPSplitter\AttributeArrayHelper {
-        \bvip\InstanceStatus::MessageSink as IOMessageSink; // MessageSink gibt es sowohl hier in der Klasse, als auch im Trait InstanceStatus. Hier wird für die Methode im Trait ein Alias benannt.
-        \bvip\InstanceStatus::RegisterParent as IORegisterParent;
-        \bvip\InstanceStatus::RequestAction as IORequestAction;
-    }
+            \bvip\InstanceStatus::MessageSink as IOMessageSink; // MessageSink gibt es sowohl hier in der Klasse, als auch im Trait InstanceStatus. Hier wird für die Methode im Trait ein Alias benannt.
+            \bvip\InstanceStatus::RegisterParent as IORegisterParent;
+            \bvip\InstanceStatus::RequestAction as IORequestAction;
+        }
+    /** Übertragungsweg: RCP+ direkt über TCP-Port 1756 */
+    public const TransportRCP = 0;
+    /** Übertragungsweg: RCP+ über den HTTP-Tunnel (Webserver des Geräts) */
+    public const TransportHTTP = 1;
+    /** Übertragungsweg: RCP+ über den HTTP-Tunnel mit TLS */
+    public const TransportHTTPS = 2;
+    /** Standardport je Übertragungsweg */
+    public const DefaultPorts = [
+        self::TransportRCP   => 1756,
+        self::TransportHTTP  => 80,
+        self::TransportHTTPS => 443
+    ];
+    /** Anforderung, mit der der Webserver die Verbindung an den RCP+ Server übergibt (RCP Plus Reference, Kap. 1.4) */
+    public const TunnelRequest = "GET /rcp_tunnel HTTP/1.0\r\n\r\n";
+
     const RCPTags = [
         RCPTag::TAG_CLIENT_TIMEOUT_WARNING,
         RCPTag::TAG_CLIENT_UNREGISTER,
@@ -75,6 +90,9 @@ class BVIPSplitter extends IPSModule
         $this->RequireParent('{3CFF0FD9-E306-41DB-9B5A-9D06D38576C3}');
         $this->RegisterPropertyString('User', 'service');
         $this->RegisterPropertyString('Password', '');
+        $this->RegisterPropertyInteger('Transport', self::TransportRCP);
+        $this->RegisterPropertyInteger('Port', 0);
+        $this->RegisterPropertyBoolean('VerifyCertificate', false);
         $this->RegisterTimer('KeepAlive', 0, 'BVIP_KeepAlive($_IPS["TARGET"]);');
         $this->ReplyRCPData = [];
         $this->Buffer = '';
@@ -113,6 +131,8 @@ class BVIPSplitter extends IPSModule
 
         // Wenn Parent aktiv, dann Anmeldung an der Hardware bzw. Datenabgleich starten
         if ($this->ParentID > 0) {
+            // GetConfigurationForParent sperrt die Werte nur in der Konsole, gesetzt werden sie hier (wie im Kodi-Splitter).
+            $this->WriteParentConfig();
             IPS_ApplyChanges($this->ParentID);
         }
     }
@@ -136,7 +156,27 @@ class BVIPSplitter extends IPSModule
         if ($this->IORequestAction($Ident, $Value)) {
             return true;
         }
+        if ($Ident == 'FormTransport') {
+            // Zertifikatsprüfung ist nur bei HTTPS sinnvoll
+            $this->UpdateFormField('VerifyCertificate', 'visible', (int) $Value == self::TransportHTTPS);
+            return true;
+        }
         return false;
+    }
+
+    /**
+     * Interne Funktion des SDK.
+     */
+    public function GetConfigurationForm()
+    {
+        $Form = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
+        $IOId = IPS_GetInstance($this->InstanceID)['ConnectionID'];
+        // Erste Zeile: Button zum Öffnen der I/O-Instanz
+        $Form['elements'][0]['items'][0]['objectID'] = $IOId;
+        $Form['elements'][0]['items'][0]['enabled'] = ($IOId > 0);
+        // Zweite Zeile: Zertifikat prüfen nur bei HTTPS
+        $Form['elements'][1]['items'][2]['visible'] = ($this->ReadPropertyInteger('Transport') == self::TransportHTTPS);
+        return json_encode($Form);
     }
 
     /**
@@ -144,8 +184,26 @@ class BVIPSplitter extends IPSModule
      */
     public function GetConfigurationForParent()
     {
-        $Config['Port'] = 1756;
-
+        $Transport = $this->ReadPropertyInteger('Transport');
+        if (!array_key_exists($Transport, self::DefaultPorts)) {
+            $Transport = self::TransportRCP;
+        }
+        $Port = $this->ReadPropertyInteger('Port');
+        if (($Port < 1) || ($Port > 65535)) {
+            $Port = self::DefaultPorts[$Transport];
+        }
+        $UseSSL = ($Transport == self::TransportHTTPS);
+        $Config = [
+            'Port'   => $Port,
+            'UseSSL' => $UseSSL
+        ];
+        if ($UseSSL) {
+            // Bosch-Geräte nutzen Zertifikate der 'Bosch ST Root CA', die in keinem öffentlichen Zertifikatsspeicher liegt.
+            // Daher ist die Prüfung standardmäßig aus und kann vom Nutzer aktiviert werden.
+            $Verify = $this->ReadPropertyBoolean('VerifyCertificate');
+            $Config['VerifyPeer'] = $Verify;
+            $Config['VerifyHost'] = $Verify;
+        }
         return json_encode($Config);
     }
 
@@ -298,6 +356,10 @@ class BVIPSplitter extends IPSModule
                 $this->FrameID = 0;
                 $this->ClientID = random_bytes(2);
                 $this->SessionID = random_bytes(4);
+                $this->Buffer = '';
+                if ($this->ReadPropertyInteger('Transport') != self::TransportRCP) {
+                    $this->OpenTunnel();
+                }
                 if ($this->StartConnect() !== true) {
                     $this->SetStatus(IS_EBASE + 2);
                     echo $this->Translate('Could not login.');
@@ -450,12 +512,16 @@ class BVIPSplitter extends IPSModule
             $ReplyRCPData = $RCPData;
             $ReplyRCPData->Error = RCPError::RCP_ERROR_CANNOT_SEND;
         } else {
-            $this->SendDebug('Send', $RCPData, 0);
+            // Die Registrierung enthält den Antwort-Hash des Logins, sie wird nur maskiert ausgegeben.
+            $IsLogin = ($RCPData->Tag == RCPTag::TAG_CLIENT_REGISTRATION) && ($RCPData->RW == RCPReadWrite::RCP_DO_WRITE);
+            $this->SendDebug('Send', $IsLogin ? 'TAG_CLIENT_REGISTRATION (login data masked)' : $RCPData, 0);
             $RCPFrame = new RCPFrame($RCPData);
             $RCPFrame->ClientID = $this->ClientID;
             $RCPFrame->SessionID = $this->SessionID;
             $this->SendQueuePush($RCPFrame);
-            $this->SendDebug('Send', $RCPFrame, 0);
+            if (!$IsLogin) {
+                $this->SendDebug('Send', $RCPFrame, 0);
+            }
             $this->SendDataToParent($RCPFrame->ToJSONStringForIO());
             /* @var $ReplyRCPData RCPData */
             $ReplyRCPData = $this->WaitForResponse($RCPFrame->Reserved);
@@ -485,6 +551,37 @@ class BVIPSplitter extends IPSModule
         $this->SendDataToChildren($Data);
     }
 
+    /**
+     * Überträgt die vom Splitter verwalteten Werte (Port, TLS) in den IO.
+     * GetConfigurationForParent wird nur von der Konsole genutzt und sperrt diese Felder dort,
+     * daher setzt der Splitter sie selbst. IPS_ApplyChanges des IO erfolgt durch den Aufrufer.
+     */
+    private function WriteParentConfig(): void
+    {
+        $Wanted = json_decode($this->GetConfigurationForParent(), true);
+        foreach ($Wanted as $Key => $Value) {
+            if (IPS_GetProperty($this->ParentID, $Key) !== $Value) {
+                $this->SendDebug('Gateway', $Key . ' = ' . var_export($Value, true), 0);
+                IPS_SetProperty($this->ParentID, $Key, $Value);
+            }
+        }
+    }
+
+    /**
+     * Übergibt die Verbindung zum Webserver des Geräts an den RCP+ Server (HTTP- bzw. HTTPS-Tunnel).
+     * Das Gerät antwortet darauf nicht, danach folgt sofort der normale RCP+ Datenstrom
+     * (RCP Plus Reference, Kap. 1.4, live geprüft über Port 80 und 443).
+     */
+    private function OpenTunnel()
+    {
+        $this->SendDebug('Tunnel', trim(self::TunnelRequest), 0);
+        $SendData = [
+            'DataID' => '{79827379-F36E-4ADA-8A95-5F8D1DC92FA9}',
+            'Buffer' => utf8_encode(self::TunnelRequest)
+        ];
+        $this->SendDataToParent(json_encode($SendData));
+    }
+
     private function StartConnect()
     {
         if ($this->Host === '') {
@@ -505,12 +602,11 @@ class BVIPSplitter extends IPSModule
         //$Login = "+" . $User . ":" . $Pass . "+";
         // +random_string+++username:password+
         $Login = '+' . $rand . '+++' . $User . ':' . $Pass . '+';
-        $this->SendDebug('Login1', $Login, 0);
         $md5 = md5($Login);
-        $this->SendDebug('MD5', $md5, 0);
         // +Username:random_string:response_string+
         $Login = '+' . $User . ':' . $rand . ':' . $md5 . '+';
-        $this->SendDebug('Login2', $Login, 0);
+        // Passwort und Antwort-Hash nie im Klartext ausgeben (der Hash erlaubt einen Offline-Angriff auf das Passwort)
+        $this->SendDebug('Login', '+' . $User . ':' . $rand . ':***+ (password length ' . strlen($Pass) . ')', 0);
         $payload_header = chr(0x01) . chr(0x00) . chr(0x00) . chr(0x00) .
                 chr(0x01) . chr(strlen($Login));
         $payload_tags = '';

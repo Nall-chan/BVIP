@@ -9,7 +9,7 @@ require_once __DIR__ . '/../libs/BVIPTraits.php';  // diverse Klassen
  *
  * @package       BVIP
  * @file          module.php
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  * @version       3.1
@@ -19,7 +19,7 @@ require_once __DIR__ . '/../libs/BVIPTraits.php';  // diverse Klassen
 /**
  * BVIPDiscovery Klasse implementiert.
  *
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  *
@@ -117,7 +117,7 @@ class BVIPDiscovery extends IPSModule
 
         $Values = array_merge($Devices, $MissingConfigurator); // $Sensors, $MissingSensors);
         $Form['actions'][0]['values'] = $Values;
-        $this->SendDebug('FORM', json_encode($Form), 0);
+        $this->SendDebug('FORM', count($Values) . ' entries', 0); // kein json_encode: enthält Zugangsdaten
         $this->SendDebug('FORM', json_last_error_msg(), 0);
         return json_encode($Form);
     }

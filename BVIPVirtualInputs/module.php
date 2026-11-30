@@ -10,7 +10,7 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  *
  * @package       BVIP
  * @file          module.php
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  * @version       3.1
@@ -21,7 +21,7 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  * BVIPVirtualInputs Klasse implementiert eine Device für Virtuelle Eingänge.
  * Erweitert BVIPBase.
  *
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  *
@@ -75,11 +75,8 @@ class BVIPVirtualInputs extends BVIPBase
         /* @var $RCPReplyData RCPData */
         $RCPReplyData = $this->Send($RCPData);
         if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            if ($RCPReplyData->Payload != $Value) {
-                trigger_error($this->InstanceID . ':' . $this->Translate('Error write VirtualAlarmState.'), E_USER_NOTICE);
-
-                return false;
-            }
+            // Die Antwort des Geräts enthält den Zustand vor dem Schreiben (live geprüft),
+            // der neue Zustand folgt als Message. Kein Fehler ist daher Erfolg.
             return true;
         }
         if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {

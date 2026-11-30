@@ -10,7 +10,7 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  *
  * @package       BVIP
  * @file          module.php
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  * @version       3.1
@@ -20,7 +20,7 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
 /**
  * BVIPConfigurator Klasse implementiert.
  *
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  *
@@ -138,7 +138,7 @@ class BVIPConfigurator extends BVIPBase
         $Values = array_merge($CamEventsInstance, $CamImagesInstance, $CamVidProcInstance, $SerialPortInstance, $InputInstance, $OutputInstance, $VirtualInstance, $HealthInstance);
 
         $Form['actions'][0]['values'] = $Values;
-        $this->SendDebug('FORM', json_encode($Form), 0);
+        $this->SendDebug('FORM', count($Values) . ' entries', 0); // kein json_encode: enthält Zugangsdaten
         $this->SendDebug('FORM', json_last_error_msg(), 0);
 
         return json_encode($Form);
@@ -180,15 +180,21 @@ class BVIPConfigurator extends BVIPBase
             [
                 'moduleID'      => '{58E3A4FB-61F2-4C30-8563-859722F6522D}',
                 'configuration' => [
-                    'User'     => IPS_GetProperty($Splitter, 'User'),
-                    'Password' => IPS_GetProperty($Splitter, 'Password')
+                    'User'              => IPS_GetProperty($Splitter, 'User'),
+                    'Password'          => IPS_GetProperty($Splitter, 'Password'),
+                    'Transport'         => IPS_GetProperty($Splitter, 'Transport'),
+                    'Port'              => IPS_GetProperty($Splitter, 'Port'),
+                    'VerifyCertificate' => IPS_GetProperty($Splitter, 'VerifyCertificate')
                 ]
             ],
             [
                 'moduleID'      => '{3CFF0FD9-E306-41DB-9B5A-9D06D38576C3}',
                 'configuration' => [
-                    'Host' => IPS_GetProperty($IO, 'Host'),
-                    'Port' => (int) IPS_GetProperty($IO, 'Port')
+                    'Host'       => IPS_GetProperty($IO, 'Host'),
+                    'Port'       => (int) IPS_GetProperty($IO, 'Port'),
+                    'UseSSL'     => IPS_GetProperty($IO, 'UseSSL'),
+                    'VerifyPeer' => IPS_GetProperty($IO, 'VerifyPeer'),
+                    'VerifyHost' => IPS_GetProperty($IO, 'VerifyHost')
                 ]
             ]
         ];

@@ -10,7 +10,7 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  *
  * @package       BVIP
  * @file          module.php
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  * @version       3.1
@@ -21,7 +21,7 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  * BVIPInputs Klasse implementiert eine Device für die Eingänge.
  * Erweitert BVIPBase.
  *
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  *
@@ -39,7 +39,7 @@ class BVIPInputs extends BVIPBase
     public function Create()
     {
         parent::Create();
-        $this->RegisterPropertyBoolean('Rename', true);
+        $this->RegisterPropertyBoolean('Rename', false);
         $this->RegisterAttributeInteger('Number', 0);
     }
 
@@ -144,6 +144,7 @@ class BVIPInputs extends BVIPBase
         $RCPData->Tag = RCPTag::TAG_INPUT_PIN_NAME;
         $RCPData->DataType = RCPDataType::RCP_P_UNICODE;
         $RCPData->RW = RCPReadWrite::RCP_DO_WRITE;
+        $RCPData->Payload = $Name;
         $result = [];
         preg_match('/\d+/', $Ident, $result);
         $RCPData->Num = (int) $result[0];
@@ -151,8 +152,8 @@ class BVIPInputs extends BVIPBase
         /* @var $RCPReplyData RCPData */
         if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
             $vid = $this->GetOrCreateVariable($Ident);
-            if (IPS_GetName($vid) != $Name) {
-                IPS_SetName($vid, $RCPReplyData->Payload);
+            if ($this->ReadPropertyBoolean('Rename') && (IPS_GetName($vid) != $Name)) {
+                IPS_SetName($vid, $Name);
             }
 
             return true;

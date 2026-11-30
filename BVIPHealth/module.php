@@ -10,7 +10,7 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  *
  * @package       BVIP
  * @file          module.php
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  * @version       3.1
@@ -21,7 +21,7 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  * BVIPHealth Klasse implementiert eine Device für die CPU-Last, Status der Lüfter, Temperatur und Netzwerkports.
  * Erweitert BVIPBase.
  *
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  *
@@ -175,7 +175,7 @@ class BVIPHealth extends BVIPBase
                 $cpu_vca = ord($RCPReplyData->Payload[2]);
                 $cpu_last = 100 - $cpu_idle;
                 $cpu_etc = $cpu_last - $cpu_coder - $cpu_vca;
-//        cpu_idle, cpu_coder, cpu_vca, cpu_etc
+                //        cpu_idle, cpu_coder, cpu_vca, cpu_etc
                 $this->GetOrCreateVariableCPU('CPU_' . $index . '_SUMMARY_LOAD');
                 $this->SetValueInteger('CPU_' . $index . '_SUMMARY_LOAD', $cpu_last);
                 $this->GetOrCreateVariableCPU('CPU_' . $index . '_IDLE');

@@ -10,7 +10,7 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  *
  * @package       BVIP
  * @file          module.php
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  * @version       3.1
@@ -21,7 +21,7 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  * BVIPCamImages Klasse implementiert eine Device für die Darstellung des Videobildes.
  * Erweitert BVIPBase.
  *
- * @author        Michael Tröger <micha@nall-chan.net>
+ * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2020 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
  *
@@ -39,7 +39,7 @@ class BVIPCamImages extends BVIPBase
     public function Create()
     {
         parent::Create();
-        $this->RegisterPropertyBoolean('Rename', true);
+        $this->RegisterPropertyBoolean('Rename', false);
         $this->RegisterPropertyBoolean('UseAuth', false);
         $this->RegisterPropertyInteger('Line', 1);
         $this->RegisterPropertyBoolean('HTMLBoxObject', true);
@@ -91,6 +91,8 @@ class BVIPCamImages extends BVIPBase
     public function RequestState()
     {
         $Host = '';
+        $User = '';
+        $Pass = '';
         $vid = $this->RegisterVariableString('IMAGE', 'IMAGE', '~HTMLBox');
         $line = $this->ReadPropertyInteger('Line');
         $UseMediaObject = $this->ReadPropertyBoolean('MediaObject');
@@ -116,9 +118,12 @@ class BVIPCamImages extends BVIPBase
             $typ = 9;
             $MediaType = 9;
         }
+        // Zugangsdaten nur im Medienobjekt verwenden. Der Inhalt der HTMLBox ist für jeden Betrachter
+        // der Visualisierung lesbar, dort werden nie Zugangsdaten eingebettet (Browser fragen selbst nach).
+        $MediaHost = $Host;
         if ($this->ReadPropertyBoolean('UseAuth')) {
             if ($Pass != '') {
-                $Host = $User . ':' . $Pass . '@' . $Host;
+                $MediaHost = rawurlencode($User) . ':' . rawurlencode($Pass) . '@' . $Host;
             }
         }
         if ($UseHTMLBoxObject) {
@@ -166,13 +171,13 @@ class BVIPCamImages extends BVIPBase
         if ($UseMediaObject) {
             switch ($MediaType) {
                 case 0:
-                    $Url = 'http://' . $Host . '/push.jpg?JpegSize=' . $JPEGSize . '&JpegCam=' . $line . '&JpegQuality=' . $JPEGQuality;
+                    $Url = 'http://' . $MediaHost . '/push.jpg?JpegSize=' . $JPEGSize . '&JpegCam=' . $line . '&JpegQuality=' . $JPEGQuality;
                     break;
                 case 1:
-                    $Url = 'http://' . $Host . '/video.mp4?line=' . $line . '&inst=' . $stream;
+                    $Url = 'http://' . $MediaHost . '/video.mp4?line=' . $line . '&inst=' . $stream;
                     break;
                 case 2:
-                    $Url = 'rtsp://' . $Host . '?line=' . $line . '&inst=' . $stream;
+                    $Url = 'rtsp://' . $MediaHost . '?line=' . $line . '&inst=' . $stream;
                     break;
                 default:
                     $Url = '';
@@ -245,12 +250,13 @@ class BVIPCamImages extends BVIPBase
         $RCPData->Tag = RCPTag::TAG_CAMNAME;
         $RCPData->DataType = RCPDataType::RCP_P_UNICODE;
         $RCPData->RW = RCPReadWrite::RCP_DO_WRITE;
+        $RCPData->Payload = $Name;
         $RCPData->Num = $Line;
         $RCPReplyData = $this->Send($RCPData);
         /* @var $RCPReplyData RCPData */
         if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            if (IPS_GetName($this->InstanceID) != $Name) {
-                IPS_SetName($this->InstanceID, $RCPReplyData->Payload);
+            if ($this->ReadPropertyBoolean('Rename') && (IPS_GetName($this->InstanceID) != $Name)) {
+                IPS_SetName($this->InstanceID, $Name);
             }
 
             return true;
