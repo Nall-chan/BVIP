@@ -45,6 +45,8 @@ Die Library „BOSCH Video Library“ wird über den Module Store installiert.
 
 Der Konfigurator wird am einfachsten über die [RCP Plus Discovery](../BVIPDiscovery/README.md) angelegt. Er benötigt einen aktiven [RCP Plus Splitter](../BVIPSplitter/README.md); ohne Verbindung zeigt das Formular einen Hinweis.
 
+![Config](imgs/config.png)  
+
 Geräte, die auf die Suche nicht antworten (z. B. in einem anderen Netz), werden von Hand eingerichtet:
 
 1. Über „Instanz hinzufügen“ einen **RCP Plus Konfigurator** anlegen. Symcon legt dabei einen neuen RCP Plus Splitter und einen Client Socket mit an.

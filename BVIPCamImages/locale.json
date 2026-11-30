@@ -80,7 +80,7 @@
             "PTZ speed (1-15)": "PTZ-Geschwindigkeit (1-15)",
             "Size of the PTZ controls": "Größe der PTZ-Bedienelemente",
             "Opacity of the PTZ controls": "Deckkraft der PTZ-Bedienelemente",
-            "PTZ control (untested)": "PTZ-Steuerung (ungetestet)",
+            "PTZ control": "PTZ-Steuerung",
             "The own tile shows the stream with PTZ controls. Without it, the tile visualization shows the media objects of the instance.": "Die eigene Kachel zeigt den Stream mit PTZ-Steuerung. Ohne sie zeigt die Kachel-Visualisierung die Medienobjekte der Instanz.",
             "Show PTZ control in own tile": "PTZ-Steuerung in eigener Kachel anzeigen",
             "Test PTZ control (according to Bosch documentation)": "PTZ-Steuerung testen (nach Bosch-Dokumentation)",

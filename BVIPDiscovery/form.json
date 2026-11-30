@@ -50,12 +50,12 @@
                 {
                     "caption": "Device Type",
                     "name": "deviceType",
-                    "width": "110px"
+                    "width": "150px"
                 },
                 {
                     "caption": "Protocols",
                     "name": "protocols",
-                    "width": "230px"
+                    "width": "280px"
                 },
                 {
                     "caption": "Name",

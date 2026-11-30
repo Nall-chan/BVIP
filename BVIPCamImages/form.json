@@ -224,7 +224,7 @@
         },
         {
             "type": "ExpansionPanel",
-            "caption": "PTZ control (untested)",
+            "caption": "PTZ control",
             "items": [
                 {
                     "type": "Label",

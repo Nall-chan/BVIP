@@ -131,7 +131,6 @@ Version 3.10:
  - Cam Replay: Die Auswahl des Videokanals im Formular war ohne Wirkung  
 
 Version 3.0:  
- - Release für IPS 5.1 und den Module-Store  
  - Replay-Instanz hinzugefügt (beta)  
 
 Version 2.5:  

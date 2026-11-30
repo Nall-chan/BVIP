@@ -47,6 +47,8 @@ Die Library „BOSCH Video Library“ wird über den Module Store installiert.
 
 Die Instanz wird am einfachsten über den [RCP Plus Konfigurator](../BVIPConfigurator/README.md) angelegt. Bei der manuellen Einrichtung ist sie im Dialog „Instanz hinzufügen“ unter dem Hersteller „BOSCH“ zu finden und wird mit einem [RCP Plus Splitter](../BVIPSplitter/README.md) verbunden.
 
+![Config](imgs/config.png)  
+
 | Eigenschaft | Name | Typ | Standardwert | Beschreibung |
 | :---------- | :--- | :-- | :----------- | :----------- |
 | Instanz automatisch umbenennen | Rename | boolean | false | Übernimmt beim Verbinden den im Gerät hinterlegten Namen des Videokanals als Namen der Instanz |

@@ -47,6 +47,8 @@ Die Library „BOSCH Video Library“ wird über den Module Store installiert.
 Der Splitter wird am einfachsten über die [RCP Plus Discovery](../BVIPDiscovery/README.md) zusammen mit Konfigurator und Client Socket angelegt.  
 Die Schaltfläche **I/O-Instanz öffnen** öffnet den übergeordneten Client Socket. Dort werden die Adresse (Host) des Geräts und „Aktiv“ eingestellt. Port und TLS-Einstellungen des Client Socket verwaltet der Splitter: Er setzt sie beim Übernehmen passend zum Protokoll.
 
+![Config](imgs/config.png)  
+
 | Eigenschaft | Name | Typ | Standardwert | Beschreibung |
 | :---------- | :--- | :-- | :----------- | :----------- |
 | Protokoll | Transport | integer | 0 | `0` = RCP+ (TCP-Port 1756), `1` = HTTP, `2` = HTTPS |

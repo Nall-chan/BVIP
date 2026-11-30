@@ -46,6 +46,8 @@ Die Library „BOSCH Video Library“ wird über den Module Store installiert.
 
 Die Instanz ist im Dialog „Instanz hinzufügen“ unter dem Hersteller „BOSCH“ zu finden. Die Geräte erscheinen auch in der Gerätesuche der Konsole.
 
+![Config](imgs/config.png)  
+
 | Eigenschaft | Name | Typ | Standardwert | Beschreibung |
 | :---------- | :--- | :-- | :----------- | :----------- |
 | Benutzer | User | string | service | Benutzer für neu angelegte Splitter. Standardbenutzer: `service`, `user`, `live`. Ohne Leerzeichen, `:` und `+` |
