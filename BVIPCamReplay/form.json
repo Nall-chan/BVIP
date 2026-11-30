@@ -1,11 +1,6 @@
 {
     "elements": [
         {
-            "name": "UseAuth",
-            "type": "CheckBox",
-            "caption": "Use authentication"
-        },
-        {
             "name": "Line",
             "type": "Select",
             "caption": "Videoline:",

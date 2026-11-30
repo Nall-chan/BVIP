@@ -13,10 +13,10 @@ abstract class BVIPBase extends IPSModule
         \bvip\InstanceStatus,
         \bvip\Semaphore,
         \bvip\UTF8Coder {
-        \bvip\InstanceStatus::MessageSink as IOMessageSink; // MessageSink gibt es sowohl hier in der Klasse, als auch im Trait InstanceStatus. Hier wird für die Methode im Trait ein Alias benannt.
-        \bvip\InstanceStatus::RegisterParent as IORegisterParent;
-        \bvip\InstanceStatus::RequestAction as IORequestAction;
-    }
+            \bvip\InstanceStatus::MessageSink as IOMessageSink; // MessageSink gibt es sowohl hier in der Klasse, als auch im Trait InstanceStatus. Hier wird für die Methode im Trait ein Alias benannt.
+            \bvip\InstanceStatus::RegisterParent as IORegisterParent;
+            \bvip\InstanceStatus::RequestAction as IORequestAction;
+        }
     protected static $RCPTags;
 
     public function Create()
@@ -188,6 +188,35 @@ abstract class BVIPBase extends IPSModule
             return unserialize($answer);
         }
         return ['Video' => ['Encoder' => [], 'Decoder' => [], 'Transcoder' => []], 'SerialPorts' => 0, 'IO' => ['Input' => 0, 'Output' => 0, 'Virtual' => 0]];
+    }
+
+    /**
+     * Optionen für die Auswahl des Videokanals im Formular: Nummer und, bei aktiver Verbindung,
+     * der im Gerät hinterlegte Kanalname (TAG_CAMNAME).
+     *
+     * @return array Optionen für ein Select-Element.
+     */
+    protected function GetVideoLineOptions(): array
+    {
+        $Lines = $this->ReadNbrOfVideoIn();
+        $Online = $this->HasActiveParent();
+        $Options = [];
+        for ($Line = 1; $Line <= $Lines; $Line++) {
+            $Caption = (string) $Line;
+            if ($Online) {
+                $RCPData = new RCPData();
+                $RCPData->Tag = RCPTag::TAG_CAMNAME;
+                $RCPData->DataType = RCPDataType::RCP_P_UNICODE;
+                $RCPData->RW = RCPReadWrite::RCP_DO_READ;
+                $RCPData->Num = $Line;
+                $RCPReplyData = $this->Send($RCPData);
+                if (($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) && is_string($RCPReplyData->Payload) && ($RCPReplyData->Payload != '')) {
+                    $Caption .= ' - ' . $RCPReplyData->Payload;
+                }
+            }
+            $Options[] = ['caption' => $Caption, 'value' => $Line];
+        }
+        return $Options;
     }
 
     protected function ReadNbrOfVideoIn()

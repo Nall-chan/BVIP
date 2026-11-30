@@ -61,12 +61,7 @@ class BVIPCamEvents extends BVIPBase
     public function GetConfigurationForm()
     {
         $data = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
-        $Lines = $this->ReadNbrOfVideoIn();
-        $Options = [];
-        for ($Line = 1; $Line <= $Lines; $Line++) {
-            $Options[] = ['caption' => (string) $Line, 'value' => $Line];
-        }
-        $data['elements'][0]['options'] = $Options;
+        $data['elements'][0]['options'] = $this->GetVideoLineOptions();
         return json_encode($data);
     }
 

@@ -1,28 +1,23 @@
 {
     "elements": [
         {
-            "name": "User",
-            "type": "Select",
-            "caption": "Authority",
-            "options": [
-                {
-                    "caption": "service",
-                    "value": "service"
-                },
-                {
-                    "caption": "user",
-                    "value": "user"
-                },
-                {
-                    "caption": "live",
-                    "value": "live"
-                }
-            ]
+            "type": "Label",
+            "caption": "Credentials for new devices. Default users of the devices: service, user, live"
         },
         {
-            "name": "Password",
-            "type": "PasswordTextBox",
-            "caption": "Password"
+            "type": "RowLayout",
+            "items": [
+                {
+                    "name": "User",
+                    "type": "ValidationTextBox",
+                    "caption": "User"
+                },
+                {
+                    "name": "Password",
+                    "type": "PasswordTextBox",
+                    "caption": "Password"
+                }
+            ]
         }
     ],
     "actions": [
@@ -39,12 +34,12 @@
                 {
                     "caption": "Host",
                     "name": "unitIPAddress",
-                    "width": "160px"
+                    "width": "140px"
                 },
                 {
                     "caption": "Device Model",
                     "name": "friendlyName",
-                    "width": "250px"
+                    "width": "230px"
                 },
                 {
                     "caption": "Device Name",
@@ -54,7 +49,12 @@
                 {
                     "caption": "Device Type",
                     "name": "deviceType",
-                    "width": "200px"
+                    "width": "110px"
+                },
+                {
+                    "caption": "Protocols",
+                    "name": "protocols",
+                    "width": "230px"
                 },
                 {
                     "caption": "Name",

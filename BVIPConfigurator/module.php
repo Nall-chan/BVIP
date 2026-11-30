@@ -173,33 +173,9 @@ class BVIPConfigurator extends BVIPBase
 
     private function GetConfiguratorArray(string $GUID, string $ConfigParamName, int $MaxValueConfig)
     {
-        $Splitter = IPS_GetInstance($this->InstanceID)['ConnectionID'];
-        $IO = IPS_GetInstance($Splitter)['ConnectionID'];
-
-        $ParentCreate = [
-            [
-                'moduleID'      => '{58E3A4FB-61F2-4C30-8563-859722F6522D}',
-                'configuration' => [
-                    'User'              => IPS_GetProperty($Splitter, 'User'),
-                    'Password'          => IPS_GetProperty($Splitter, 'Password'),
-                    'Transport'         => IPS_GetProperty($Splitter, 'Transport'),
-                    'Port'              => IPS_GetProperty($Splitter, 'Port'),
-                    'VerifyCertificate' => IPS_GetProperty($Splitter, 'VerifyCertificate')
-                ]
-            ],
-            [
-                'moduleID'      => '{3CFF0FD9-E306-41DB-9B5A-9D06D38576C3}',
-                'configuration' => [
-                    'Host'       => IPS_GetProperty($IO, 'Host'),
-                    'Port'       => (int) IPS_GetProperty($IO, 'Port'),
-                    'UseSSL'     => IPS_GetProperty($IO, 'UseSSL'),
-                    'VerifyPeer' => IPS_GetProperty($IO, 'VerifyPeer'),
-                    'VerifyHost' => IPS_GetProperty($IO, 'VerifyHost')
-                ]
-            ]
-        ];
+        // Ohne Kette und ohne location: Die Konsole verbindet die neue Instanz mit dem Splitter dieses
+        // Konfigurators und legt sie in der Wurzel an (Kette und Splitter/IO legt die Discovery an).
         $ModuleName = substr(IPS_GetModule($GUID)['Aliases'][0], 5);
-        $NoLocation = (IPS_GetModule($GUID)['ModuleType'] != 3);
         $InstancesDevices = $this->GetInstanceList($GUID, $ConfigParamName);
         $this->SendDebug($ModuleName, $InstancesDevices, 0);
         $Devices = [];
@@ -232,11 +208,7 @@ class BVIPConfigurator extends BVIPBase
                     $ConfigParamName => $index
                 ];
             }
-            if (!$NoLocation) {
-                $Create['location'] = [$this->Translate('BVIP Devices'), IPS_GetName($this->InstanceID)];
-            }
-
-            $Device['create'] = array_merge([$Create], $ParentCreate);
+            $Device['create'] = $Create;
             $Devices[] = $Device;
         }
         if ($ConfigParamName !== '') {

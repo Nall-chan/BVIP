@@ -31,6 +31,10 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  */
 class BVIPCamImages extends BVIPBase
 {
+    /** Ident des Medienobjekts für den MJPEG-Stream (HTTP, klassisches WebFront) */
+    private const MediaMJPEG = 'MJPEG';
+    /** Ident des Medienobjekts für den RTSP-Stream (H.264, Kachel-Visualisierung) */
+    private const MediaRTSP = 'RTSP';
     protected static $RCPTags = [];
 
     /**
@@ -40,18 +44,12 @@ class BVIPCamImages extends BVIPBase
     {
         parent::Create();
         $this->RegisterPropertyBoolean('Rename', false);
-        $this->RegisterPropertyBoolean('UseAuth', false);
         $this->RegisterPropertyInteger('Line', 1);
-        $this->RegisterPropertyBoolean('HTMLBoxObject', true);
-        $this->RegisterPropertyInteger('Type', 0);
-        $this->RegisterPropertyInteger('Stream', 1);
-        $this->RegisterPropertyInteger('Encoding', 4);
-        $this->RegisterPropertyBoolean('MediaObject', true);
-        $this->RegisterPropertyInteger('MediaType', 1);
-        $this->RegisterPropertyInteger('Width', 640);
-        $this->RegisterPropertyInteger('Height', 480);
+        $this->RegisterPropertyBoolean('MJPEG', false);
         $this->RegisterPropertyString('JPEGSize', 'XL');
         $this->RegisterPropertyInteger('JPEGQuality', 5);
+        $this->RegisterPropertyBoolean('RTSP', true);
+        $this->RegisterPropertyInteger('Stream', 1);
     }
 
     /**
@@ -63,6 +61,13 @@ class BVIPCamImages extends BVIPBase
         if (IPS_GetKernelRunlevel() != KR_READY) {
             return;
         }
+        // Abgewählte Medienobjekte löschen: Der Haken in der Konfiguration ist die Entscheidung des Nutzers
+        if (!$this->ReadPropertyBoolean('MJPEG')) {
+            $this->DeleteMediaStream(self::MediaMJPEG);
+        }
+        if (!$this->ReadPropertyBoolean('RTSP')) {
+            $this->DeleteMediaStream(self::MediaRTSP);
+        }
 
         if ($this->HasActiveParent()) {
             $this->IOChangeState(IS_ACTIVE);
@@ -72,39 +77,20 @@ class BVIPCamImages extends BVIPBase
     public function GetConfigurationForm()
     {
         $data = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
-        $Lines = $this->ReadNbrOfVideoIn();
-        $Options = [];
-        for ($Line = 1; $Line <= $Lines; $Line++) {
-            $Options[] = ['caption' => (string) $Line, 'value' => $Line];
-        }
-        $data['elements'][1]['options'] = $Options;
-        $Firmware = $this->GetFirmware();
-        if ($Firmware >= 5) {
-            $data['elements'][7]['options'][] = ['caption' => 'JPEG-Push', 'value' => 3];
-        }
-        if ($Firmware >= 6) {
-            $data['elements'][7]['options'][] = ['caption' => 'HTTP / h.264x', 'value' => 4];
-        }
+        $data['elements'][0]['options'] = $this->GetVideoLineOptions();
         return json_encode($data);
     }
 
+    /**
+     * Aktualisiert die Adressen der Medienobjekte (legt sie bei Bedarf an).
+     * Die Zugangsdaten stammen aus dem Splitter und stehen nur im Medienobjekt:
+     * Symcon holt den Stream serverseitig ab, sie erreichen nie den Browser.
+     */
     public function RequestState()
     {
         $Host = '';
         $User = '';
         $Pass = '';
-        $vid = $this->RegisterVariableString('IMAGE', 'IMAGE', '~HTMLBox');
-        $line = $this->ReadPropertyInteger('Line');
-        $UseMediaObject = $this->ReadPropertyBoolean('MediaObject');
-        $MediaType = $this->ReadPropertyInteger('MediaType');
-        $UseHTMLBoxObject = $this->ReadPropertyBoolean('HTMLBoxObject');
-        $typ = $this->ReadPropertyInteger('Type');
-        $stream = $this->ReadPropertyInteger('Stream');
-        $width = $this->ReadPropertyInteger('Width');
-        $height = $this->ReadPropertyInteger('Height');       //width="640" height="480"
-        $JPEGSize = $this->ReadPropertyString('JPEGSize');
-        $JPEGQuality = $this->ReadPropertyInteger('JPEGQuality');
-
         $ParentId = $this->ParentID;
         if ($ParentId > 0) {
             $IOId = @IPS_GetInstance($ParentId)['ConnectionID'];
@@ -115,90 +101,22 @@ class BVIPCamImages extends BVIPBase
             }
         }
         if ($Host == '') {
-            $typ = 9;
-            $MediaType = 9;
+            return false;
         }
-        // Zugangsdaten nur im Medienobjekt verwenden. Der Inhalt der HTMLBox ist für jeden Betrachter
-        // der Visualisierung lesbar, dort werden nie Zugangsdaten eingebettet (Browser fragen selbst nach).
-        $MediaHost = $Host;
-        if ($this->ReadPropertyBoolean('UseAuth')) {
-            if ($Pass != '') {
-                $MediaHost = rawurlencode($User) . ':' . rawurlencode($Pass) . '@' . $Host;
-            }
-        }
-        if ($UseHTMLBoxObject) {
-            $vid = $this->RegisterVariableString('IMAGE', 'IMAGE', '~HTMLBox');
+        $Auth = ($Pass != '') ? rawurlencode($User) . ':' . rawurlencode($Pass) . '@' : '';
+        $Line = $this->ReadPropertyInteger('Line');
 
-            switch ($typ) {
-                case 0: // VLC
-                    if ($this->GetFirmware() > 4) {
-                        $h264 = '&h26x=' . $this->ReadPropertyInteger('Encoding');
-                    } else {
-                        $h264 = '';
-                    }
-                    $htmlData = '<div align="center"><embed type="application/x-vlc-plugin" autoplay="yes" controls="no" branding="no" loop="no" width="'
-                            . $width . '" height="' . $height . '" target="rtsp://' . $Host . '/video?line=' . $line . '&inst=' . $stream . $h264 . '" align="center" /></div>';
-                    //todo ?enableaudio=1&audio_line=1&audio_mode=0
-                    // ?meta=1&metaline=1
-                    //?vcd=1
-                    break;
-                case 2: // JPEG-Pull
-                    $htmlData = '<script language="JavaScript" type="text/javascript" src="http://' . $Host . '/pushimage.js"></script>'
-                            . '<script type="text/javascript">var pimg' . $vid . ';var debugarea;function init' . $vid . '() {'
-                            . 'pimg' . $vid . '=createPushImage("bvip_' . $vid . '", 0);pimg' . $vid . '.startPush();}'
-                            . '</script>'
-                            . '<div align="center"><img onLoad="init' . $vid . '()" id="bvip_' . $vid . '" name="bvip_' . $vid . '" src="http://'
-                            . $Host . '/snap.jpg?JpegSize=' . $JPEGSize . '&JpegCam=' . $line . '&JpegBurst=1&JpegDomain=' . $vid . '&JpegQuality=' . $JPEGQuality . '" /></div>';
-                    break;
-                case 3: // JPEG-Push
-                    // FW 5
-                    $htmlData = '<div align="center"><img src="http://' . $Host . '/push.jpg?JpegSize=' . $JPEGSize . '&JpegCam=' . $line . '&JpegQuality=' . $JPEGQuality . '" /></div>';
-                    // FW 6
-                    //video.mp4?line=1&inst=1&rec=0&rnd=40590
-                    break;
-                case 4:
-                    $htmlData = '<div align="center"><video id="video" autoplay="" autobuffer="" poster="http://' . $Host . '/logo.jpg" src="http://' . $Host . '/video.mp4?line=' . $line . '&inst=' . $stream . '&rec=0"></video></div>';
-                    break;
-                default:
-                    $htmlData = '';
-                    break;
-            }
-            $this->SetValueString('IMAGE', $htmlData);
-        } else {
-            $this->UnregisterVariable('IMAGE');
+        if ($this->ReadPropertyBoolean('MJPEG')) {
+            $Url = 'http://' . $Auth . $Host . '/push.jpg?JpegSize=' . $this->ReadPropertyString('JPEGSize')
+                . '&JpegCam=' . $Line . '&JpegQuality=' . $this->ReadPropertyInteger('JPEGQuality');
+            $this->SetMediaStream(self::MediaMJPEG, 'Stream (MJPEG)', $Url);
         }
-
-        if ($UseMediaObject) {
-            switch ($MediaType) {
-                case 0:
-                    $Url = 'http://' . $MediaHost . '/push.jpg?JpegSize=' . $JPEGSize . '&JpegCam=' . $line . '&JpegQuality=' . $JPEGQuality;
-                    break;
-                case 1:
-                    $Url = 'http://' . $MediaHost . '/video.mp4?line=' . $line . '&inst=' . $stream;
-                    break;
-                case 2:
-                    $Url = 'rtsp://' . $MediaHost . '?line=' . $line . '&inst=' . $stream;
-                    break;
-                default:
-                    $Url = '';
-                    break;
-            }
-            $mid = @$this->GetIDForIdent('STREAM');
-            if ($mid == false) {
-                $mid = IPS_CreateMedia(MEDIATYPE_STREAM);
-                IPS_SetParent($mid, $this->InstanceID);
-                IPS_SetName($mid, 'STREAM');
-                IPS_SetIdent($mid, 'STREAM');
-            }
-            IPS_SetMediaFile($mid, $Url, false);
-        } else {
-            $mid = @$this->GetIDForIdent('STREAM');
-            if ($mid > 0) {
-                IPS_DeleteMedia($mid, false);
-            }
+        if ($this->ReadPropertyBoolean('RTSP')) {
+            $Url = 'rtsp://' . $Auth . $Host . '?line=' . $Line . '&inst=' . $this->ReadPropertyInteger('Stream');
+            $this->SetMediaStream(self::MediaRTSP, 'Stream (RTSP)', $Url);
         }
+        return true;
     }
-
     public function RequestName()
     {
         $Line = $this->ReadPropertyInteger('Line');
@@ -284,9 +202,45 @@ class BVIPCamImages extends BVIPBase
             }
         }
     }
-
     protected function DecodeRCPEvent(RCPData $RCPData)
     {
+    }
+
+    /**
+     * Legt ein Medienobjekt (Stream) unterhalb der Instanz an bzw. aktualisiert seine Adresse.
+     * Abgewählte Medienobjekte löscht ApplyChanges.
+     *
+     * @param string $Ident Ident des Medienobjekts.
+     * @param string $Name  Name beim Anlegen.
+     * @param string $Url   Adresse des Streams inkl. Zugangsdaten.
+     */
+    /**
+     * Löscht das Medienobjekt mit dem Ident, falls vorhanden (Haken in der Konfiguration abgewählt).
+     *
+     * @param string $Ident Ident des Medienobjekts.
+     */
+    private function DeleteMediaStream(string $Ident)
+    {
+        $MediaID = @$this->GetIDForIdent($Ident);
+        if ($MediaID > 0) {
+            IPS_DeleteMedia($MediaID, false);
+        }
+    }
+
+    private function SetMediaStream(string $Ident, string $Name, string $Url)
+    {
+        $MediaID = @$this->GetIDForIdent($Ident);
+        if ($MediaID == false) {
+            $MediaID = IPS_CreateMedia(MEDIATYPE_STREAM);
+            IPS_SetParent($MediaID, $this->InstanceID);
+            IPS_SetName($MediaID, $Name);
+            IPS_SetIdent($MediaID, $Ident);
+        }
+        if (IPS_GetMedia($MediaID)['MediaFile'] != $Url) {
+            IPS_SetMediaFile($MediaID, $Url, false);
+        }
+        // Zugangsdaten nie im Klartext im Debug ausgeben
+        $this->SendDebug($Ident, preg_replace('#//[^@/]*@#', '//***:***@', $Url), 0);
     }
 }
 

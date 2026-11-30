@@ -4,7 +4,6 @@
             "Videoline:": "Videokanal:",
             "Rename instance": "Instanz umbenennen",
             "Videoline not valid.": "Videokanal ungültig.",
-            "Use authentication": "Benutze Authentifizierung",
             "Read name of videoline ": "Lese Name vom Videokanal ",
             "Write name of videoline ": "Schreibe Name vom Videokanal ",
             "No active parent": "Keine aktive übergeordnete Instanz",
@@ -27,7 +26,19 @@
             "try later": "später versuchen",
             "Command specific error": "Kommando spezifischer Fehler",
             "Adress format error": "Adressformat Fehler",
-            "The selected video line does not exist on this device.": "Den gewählten Videokanal gibt es an diesem Gerät nicht."
+            "The selected video line does not exist on this device.": "Den gewählten Videokanal gibt es an diesem Gerät nicht.",
+            "RTSP stream (H.264, tile visualization)": "RTSP-Stream (H.264, Kachel-Visualisierung)",
+            "MJPEG stream (HTTP, classic WebFront)": "MJPEG-Stream (HTTP, klassisches WebFront)",
+            "Create media object": "Medienobjekt anlegen",
+            "Image size": "Bildgröße",
+            "Quality": "Qualität",
+            "small": "klein",
+            "medium": "mittel",
+            "large": "groß",
+            "extra large": "sehr groß",
+            "1 - best": "1 - beste",
+            "32 - modest": "32 - geringste",
+            "The credentials are taken from the splitter. Deselecting a media object deletes it.": "Die Zugangsdaten werden aus dem Splitter übernommen. Wird ein Medienobjekt abgewählt, wird es gelöscht."
         }
     }
 }

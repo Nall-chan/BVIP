@@ -40,7 +40,6 @@ class BVIPCamReplay extends BVIPBase
     {
         parent::Create();
         $this->RegisterPropertyBoolean('Rename', false);
-        $this->RegisterPropertyBoolean('UseAuth', false);
         $this->RegisterPropertyInteger('Line', 1);
         $this->RegisterPropertyInteger('Recording', 1);
         $this->RegisterPropertyBoolean('Autoplay', true);
@@ -94,12 +93,7 @@ class BVIPCamReplay extends BVIPBase
         }
 
         $data = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
-        $Lines = $this->ReadNbrOfVideoIn();
-        $Options = [];
-        for ($Line = 1; $Line <= $Lines; $Line++) {
-            $Options[] = ['caption' => (string) $Line, 'value' => $Line];
-        }
-        $data['elements'][0]['options'] = $Options;
+        $data['elements'][0]['options'] = $this->GetVideoLineOptions();
 
         return json_encode($data);
     }
@@ -141,10 +135,9 @@ class BVIPCamReplay extends BVIPBase
         if ($Host == '') {
             $Url = '';
         } else {
-            if ($this->ReadPropertyBoolean('UseAuth')) {
-                if ($Pass != '') {
-                    $Auth = rawurlencode($User) . ':' . rawurlencode($Pass) . '@';
-                }
+            // Zugangsdaten immer aus dem Splitter, sie stehen nur im Medienobjekt
+            if ($Pass != '') {
+                $Auth = rawurlencode($User) . ':' . rawurlencode($Pass) . '@';
             }
             $Speed = $this->GetValue('CONTROL');
             $Url = 'rtsp://' . $Auth . $Host . '?rec=1&rnd=' . $this->InstanceID . '&line=' . $line . '&inst=' . $stream . '&seek=0xFFFFFFFF&speed=' . $Speed;

@@ -88,13 +88,19 @@ Version 3.10:
 
 > [!IMPORTANT]
 > - Neue Instanzen übernehmen Namen nicht mehr automatisch vom Gerät: „Instanz umbenennen“ bzw. „Variablen umbenennen“ ist standardmäßig deaktiviert. Bestehende Instanzen behalten ihre Einstellung.
-> - Cam Images: Die HTMLBox enthält keine Zugangsdaten mehr. Mit der Option für die Anmeldung werden Zugangsdaten nur noch im Medienobjekt verwendet, im Browser fragt das Gerät selbst danach.
+> - Cam Images: Die HTMLBox-Variable und der Medientyp HTTP / h.26x entfallen. Stattdessen gibt es je ein Medienobjekt für RTSP (H.264, Kachel-Visualisierung) und MJPEG (HTTP, klassisches WebFront), einzeln wählbar. Die bisherigen Objekte `IMAGE` und `STREAM` werden nicht mehr aktualisiert und können gelöscht werden.
+> - Cam Images und Cam Replay: Die Option „Benutze Authentifizierung“ entfällt. Die Zugangsdaten werden immer aus dem Splitter übernommen und stehen nur im Medienobjekt.
+> - Konfigurator: Neue Instanzen werden mit dem Splitter des Konfigurators verbunden und ohne eigene Kategorie in der Wurzel angelegt. Splitter und Client Socket legt die Discovery an.
 
 **Neue Funktionen**  
  - Splitter: RCP+ auch über HTTP oder HTTPS (Webserver des Gerätes), einschließlich Ereignissen. Protokoll, Port und Zertifikatsprüfung sind einstellbar  
+ - Discovery: Zeigt die erreichbaren Protokolle mit den vom Gerät gemeldeten Ports an. Beim Anlegen wird das Protokoll gewählt  
 
 **Geändertes Verhalten**  
  - Splitter: Konfigurationsseite überarbeitet. Schaltfläche zum Öffnen der I/O-Instanz, Benutzer als freies Textfeld (die Geräte kennen mehr als die drei Standardbenutzer), Zugangsdaten in einem eigenen Bereich  
+ - Discovery: Benutzer als freies Textfeld. Mehrere Geräte unter derselben Adresse (z. B. VRM und Video Streaming Gateway) werden getrennt erkannt  
+ - Cam Images: Konfigurationsseite in Bereiche gegliedert  
+ - Kamera-Instanzen und Video-Analyse: Die Auswahl des Videokanals zeigt die im Gerät hinterlegten Kanalnamen  
  - Kamera-Instanzen, Video-Analyse und SerialPort zeigen im Formular an, wenn der gewählte Videokanal bzw. Port am Gerät nicht existiert  
  - `BVIP_SetName` benennt die Instanz bzw. Variable in Symcon nur noch um, wenn das Umbenennen aktiviert ist  
  - Passwort und Anmeldedaten erscheinen nicht mehr in den Debug-Ausgaben  
@@ -102,6 +108,7 @@ Version 3.10:
 **Fehlerbehebungen**  
  - `BVIP_SetName` schrieb einen leeren Namen in das Gerät  
  - Virtuelle Eingänge und Relais meldeten beim Schalten einen Fehler, obwohl geschaltet wurde  
+ - Cam Replay: Die Auswahl des Videokanals im Formular war ohne Wirkung  
 
 Version 3.0:  
  - Release für IPS 5.1 und den Module-Store  

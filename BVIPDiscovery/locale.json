@@ -1,11 +1,14 @@
 {
     "translations": {
         "de": {
-            "Authority": "Berechtigung",
+            "Credentials for new devices. Default users of the devices: service, user, live": "Zugangsdaten für neue Geräte. Standardbenutzer der Geräte: service, user, live",
+            "User": "Benutzer",
             "Password": "Passwort",
-            "Device Model": "Gerätemodel",
+            "Device Model": "Gerätemodell",
             "Device Name": "Gerätename",
-            "Device Type": "Gerätetyp"
+            "Device Type": "Gerätetyp",
+            "Protocols": "Protokolle",
+            "Background Discovery of BVIP Devices": "Hintergrundsuche nach BVIP-Geräten"
         }
     }
 }
