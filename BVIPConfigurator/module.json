@@ -3,7 +3,11 @@
     "name": "RCP Plus Configurator",
     "type": 4,
     "vendor": "Bosch",
-    "aliases": ["BVIP Configurator","Bosch Video Configurator","iqsight Video Configurator"],
+    "aliases": [
+        "BVIP Configurator",
+        "Bosch Video Configurator",
+        "iqsight Video Configurator"
+    ],
     "parentRequirements": [
         "{0E1D027B-E420-4F8E-91E7-59FFA485F8FD}"
     ],

@@ -3,7 +3,12 @@
     "name": "RCP Plus Camera Replay",
     "type": 3,
     "vendor": "Bosch",
-    "aliases": ["BVIP Cam Replay","BVIP Camera Replay","Bosch Video Camera Replay","iqsight Video Camera Replay"],
+    "aliases": [
+        "BVIP Cam Replay",
+        "BVIP Camera Replay",
+        "Bosch Video Camera Replay",
+        "iqsight Video Camera Replay"
+    ],
     "parentRequirements": [
         "{0E1D027B-E420-4F8E-91E7-59FFA485F8FD}"
     ],

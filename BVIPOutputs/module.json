@@ -3,7 +3,11 @@
     "name": "RCP Plus Outputs",
     "type": 3,
     "vendor": "Bosch",
-    "aliases": ["BVIP Outputs","Bosch Video Outputs","iqsight Video Outputs"],
+    "aliases": [
+        "BVIP Outputs",
+        "Bosch Video Outputs",
+        "iqsight Video Outputs"
+    ],
     "parentRequirements": [
         "{0E1D027B-E420-4F8E-91E7-59FFA485F8FD}"
     ],

@@ -3,7 +3,12 @@
     "name": "RCP Plus Camera Events",
     "type": 3,
     "vendor": "Bosch",
-    "aliases": ["BVIP CamEvents","BVIP Camera Events","Bosch Video Camera Events","iqsight Video Camera Events"],
+    "aliases": [
+        "BVIP CamEvents",
+        "BVIP Camera Events",
+        "Bosch Video Camera Events",
+        "iqsight Video Camera Events"
+    ],
     "parentRequirements": [
         "{0E1D027B-E420-4F8E-91E7-59FFA485F8FD}"
     ],

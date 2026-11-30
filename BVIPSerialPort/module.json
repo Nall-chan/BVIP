@@ -3,7 +3,12 @@
     "name": "RCP Plus Serial Port",
     "type": 2,
     "vendor": "Bosch",
-    "aliases": ["BVIP SerialPort","BVIP Serial Port","Bosch Video Serial Port","iqsight Video Serial Port"],
+    "aliases": [
+        "BVIP SerialPort",
+        "BVIP Serial Port",
+        "Bosch Video Serial Port",
+        "iqsight Video Serial Port"
+    ],
     "parentRequirements": [
         "{0E1D027B-E420-4F8E-91E7-59FFA485F8FD}"
     ],

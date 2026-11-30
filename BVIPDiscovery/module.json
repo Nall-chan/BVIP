@@ -3,7 +3,11 @@
     "name": "RCP Plus Discovery",
     "type": 5,
     "vendor": "Bosch",
-    "aliases": ["BVIP Discovery","Bosch Video Discovery","iqsight Video Discovery"],
+    "aliases": [
+        "BVIP Discovery",
+        "Bosch Video Discovery",
+        "iqsight Video Discovery"
+    ],
     "parentRequirements": [],
     "childRequirements": [],
     "implemented": [],
