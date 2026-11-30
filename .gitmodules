@@ -1,6 +1,7 @@
 [submodule "libs/helper"]
 	path = libs/helper
 	url = https://github.com/Nall-chan/SymconModulHelper
+	branch = strict
 [submodule "tests/stubs"]
 	path = tests/stubs
 	url = https://github.com/Nall-chan/SymconStubs

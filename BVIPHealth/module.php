@@ -11,358 +11,281 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  * @package       BVIP
  * @file          module.php
  * @author        Michael Tröger <nall4chan@gmail.com>
- * @copyright     2020 Michael Tröger
+ * @copyright     2026 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
- * @version       3.1
+ * @version       3.10
  *
  */
 
 /**
- * BVIPHealth Klasse implementiert eine Device für die CPU-Last, Status der Lüfter, Temperatur und Netzwerkports.
- * Erweitert BVIPBase.
- *
- * @author        Michael Tröger <nall4chan@gmail.com>
- * @copyright     2020 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
- *
- * @version       3.1
- *
- * @example <b>Ohne</b>
+ * BVIPHealth: Temperaturen, Lüfter, CPU-Last und Netzwerkverbindung des Geräts (zyklisch abgefragt).
  */
 class BVIPHealth extends BVIPBase
 {
-    protected static $RCPTags = [];
+    use \BVIP\VariableProfileHelper;
+
+    /** Variablenprofil bis Version 3.0, ersetzt durch eine Darstellung */
+    private const LegacyProfile = 'BVIP.LinkState';
+    /** Eigenschaften */
+    private const PropertyInterval = 'Interval';
+    /** Timer */
+    private const TimerRequestState = 'RequestState';
+    /** Attribute: Anzahl der Sensoren */
+    private const AttributeFans = 'Number_Fan';
+    private const AttributeCPUs = 'Number_CPU';
+    private const AttributeTemps = 'Number_Temp';
+    private const AttributeETH = 'Number_ETH';
+    /** Zustand der Netzwerkverbindung (CONF_ETH_LINK_STATUS) => Beschriftung */
+    private const LinkStates = [
+        0 => 'No link',
+        1 => '10 Mbit half duplex',
+        2 => '10 Mbit full duplex',
+        3 => '100 Mbit half duplex',
+        4 => '100 Mbit full duplex',
+        5 => '1 Gbit',
+        6 => '1 Gbit',
+        7 => 'WLAN'
+    ];
+
+    /**
+     * Fehler der letzten Abfrage (für die Meldung bei manuellem Aufruf).
+     *
+     * @var string[]
+     */
+    private array $Errors = [];
 
     /**
      * Interne Funktion des SDK.
      */
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
-
-        $this->RegisterAttributeInteger('Number_Fan', 0);
-        $this->RegisterAttributeInteger('Number_CPU', 0);
-        $this->RegisterAttributeInteger('Number_Temp', 0);
-        $this->RegisterAttributeInteger('Number_ETH', 0);
-        $this->RegisterPropertyInteger('Interval', 5);
-        $this->RegisterTimer('RequestState', 0, 'BVIP_RequestState($_IPS[\'TARGET\']);');
+        $this->RegisterAttributeInteger(self::AttributeFans, 0);
+        $this->RegisterAttributeInteger(self::AttributeCPUs, 0);
+        $this->RegisterAttributeInteger(self::AttributeTemps, 0);
+        $this->RegisterAttributeInteger(self::AttributeETH, 0);
+        $this->RegisterPropertyInteger(self::PropertyInterval, 5);
+        $this->RegisterTimer(self::TimerRequestState, 0, 'IPS_RequestAction($_IPS["TARGET"], "' . self::TimerRequestState . '", 0);');
     }
 
     /**
      * Interne Funktion des SDK.
      */
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
-        $this->RegisterProfileIntegerEx('BVIP.LinkState', '', '', '', [
-            //      0=No link, 1=10MbitHD, 2=10MbitFD, 3=100MbitHD, 4=100MbitFD, 5=1000FD, 7=Wlan;
-            [0, 'No Link', '', 0],
-            [1, '10MbitHD', '', 0],
-            [2, '10MbitFD', '', 0],
-            [3, '100MbitHD', '', 0],
-            [4, '100MbitFD', '', 0],
-            [5, '1Gbit', '', 0],
-            [6, '1Gbit', '', 0],
-            [7, 'WLAN', '', 0],
-        ]);
         if (IPS_GetKernelRunlevel() != KR_READY) {
             return;
         }
-
+        // Eigene Variablen auf die Darstellung umstellen, danach das alte Profil löschen, wenn es niemand mehr nutzt
+        foreach (IPS_GetChildrenIDs($this->InstanceID) as $ChildID) {
+            $Ident = IPS_GetObject($ChildID)['ObjectIdent'];
+            if (str_starts_with($Ident, 'ETH_') && IPS_VariableExists($ChildID)) {
+                $this->RegisterVariableInteger($Ident, IPS_GetName($ChildID), $this->GetLinkStatePresentation());
+            }
+        }
+        $this->UnregisterProfile(self::LegacyProfile);
         if ($this->HasActiveParent()) {
             $this->IOChangeState(IS_ACTIVE);
         }
     }
 
-    public function Scan()
+    /**
+     * Ermittelt die Anzahl der Sensoren neu (Instanz-Funktion BVIP_Scan).
+     */
+    public function Scan(): bool
     {
-        $this->WriteAttributeInteger('Number_Temp', $this->ReadNBRofTempSens());
-        $this->WriteAttributeInteger('Number_Fan', $this->ReadNBRofFans());
-        $this->WriteAttributeInteger('Number_CPU', $this->ReadNBRofCPU());
-        $this->WriteAttributeInteger('Number_ETH', $this->ReadNBRofETH());
+        if (!$this->HasActiveParent()) {
+            echo $this->Translate('Instance has no active parent.') . PHP_EOL;
+            return false;
+        }
+        $this->WriteAttributeInteger(self::AttributeTemps, $this->ReadCount(RCPTag::TAG_NBR_OF_TEMP_SENS));
+        $this->WriteAttributeInteger(self::AttributeFans, $this->ReadCount(RCPTag::TAG_NBR_OF_FANS));
+        $this->WriteAttributeInteger(self::AttributeCPUs, $this->ReadCount(RCPTag::TAG_CPU_COUNT));
+        $this->WriteAttributeInteger(self::AttributeETH, $this->ReadCount(RCPTag::TAG_NBR_OF_EXT_ETH_PORTS));
+        return true;
     }
 
-    public function RequestState()
+    /**
+     * Liest alle Werte vom Gerät (Instanz-Funktion BVIP_RequestState). Fehler werden gesammelt gemeldet.
+     */
+    public function RequestState(): bool
     {
-        $Result = true;
-        $NbrTemp = $this->ReadAttributeInteger('Number_Temp');
-        $RCPData = new RCPData();
-        $RCPData->Tag = RCPTag::TAG_TEMP_SENS;
-        $RCPData->DataType = RCPDataType::RCP_T_DWORD;
-        $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-
-        for ($index = 1; $index <= $NbrTemp; $index++) {
-            $RCPData->Num = $index;
-            $RCPReplyData = $this->Send($RCPData);
-            /* @var $RCPReplyData RCPData */
-            if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-                $this->GetOrCreateVariableTEMP('TEMP_' . $index);
-                $this->SetValueFloat('TEMP_' . $index, $RCPReplyData->Payload / 10);
-                continue;
-            } else {
-                $Result = false;
-            }
-
-            if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-                if ($RCPReplyData->Error == RCPError::RCP_ERROR_READ_NOT_SUPPORTED) {
-                    $this->WriteAttributeInteger('Number_Temp', $index - 1);
-                    break;
-                } else {
-                    trigger_error($this->InstanceID . ':' . 'TEMP_' . $index . ' - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-                }
-            }
+        if (!$this->HasActiveParent()) {
+            echo $this->Translate('Instance has no active parent.') . PHP_EOL;
+            return false;
         }
-
-        $NbrFans = $this->ReadAttributeInteger('Number_Fan');
-        $RCPData = new RCPData();
-        $RCPData->Tag = RCPTag::TAG_FAN_SPEED;
-        $RCPData->DataType = RCPDataType::RCP_T_DWORD;
-        $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-
-        for ($index = 1; $index <= $NbrFans; $index++) {
-            $RCPData->Num = $index;
-            $RCPReplyData = $this->Send($RCPData);
-            /* @var $RCPReplyData RCPData */
-            if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-                $this->GetOrCreateVariableRPM('FAN_SPEED_' . $index);
-                $this->SetValueInteger('FAN_SPEED_' . $index, $RCPReplyData->Payload);
-                continue;
-            } else {
-                $Result = false;
-            }
-
-            if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-                if ($RCPReplyData->Error == RCPError::RCP_ERROR_READ_NOT_SUPPORTED) {
-                    $this->WriteAttributeInteger('Number_Fan', $index - 1);
-                    break;
-                } else {
-                    trigger_error($this->InstanceID . ':' . 'FAN_SPEED_' . $index . ' - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-                }
-            }
+        if ($this->UpdateState()) {
+            return true;
         }
-        if ($NbrFans > 0) {
-            $RCPData = new RCPData();
-            $RCPData->Tag = RCPTag::TAG_MINIMUM_FAN_SPEED;
-            $RCPData->DataType = RCPDataType::RCP_T_DWORD;
-            $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-            $RCPData->Num = 1;
-
-            $RCPReplyData = $this->Send($RCPData);
-            /* @var $RCPReplyData RCPData */
-            if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-                $this->GetOrCreateVariableRPM('FAN_MINSPEED');
-                $this->SetValueInteger('FAN_MINSPEED', $RCPReplyData->Payload);
-            } else {
-                if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-                    trigger_error($this->InstanceID . ':' . 'FAN_MINSPEED - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-                }
-                $Result = false;
-            }
-        }
-        $NbrCPUs = $this->ReadAttributeInteger('Number_CPU');
-        $RCPData = new RCPData();
-        $RCPData->Tag = RCPTag::TAG_CPU_LOAD;
-        $RCPData->DataType = RCPDataType::RCP_P_OCTET;
-        $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-
-        for ($index = 1; $index <= $NbrCPUs; $index++) {
-            $RCPData->Num = $index;
-            $RCPReplyData = $this->Send($RCPData);
-            /* @var $RCPReplyData RCPData */
-            if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-                $cpu_idle = ord($RCPReplyData->Payload[0]);
-                $cpu_coder = ord($RCPReplyData->Payload[1]);
-                $cpu_vca = ord($RCPReplyData->Payload[2]);
-                $cpu_last = 100 - $cpu_idle;
-                $cpu_etc = $cpu_last - $cpu_coder - $cpu_vca;
-                //        cpu_idle, cpu_coder, cpu_vca, cpu_etc
-                $this->GetOrCreateVariableCPU('CPU_' . $index . '_SUMMARY_LOAD');
-                $this->SetValueInteger('CPU_' . $index . '_SUMMARY_LOAD', $cpu_last);
-                $this->GetOrCreateVariableCPU('CPU_' . $index . '_IDLE');
-                $this->SetValueInteger('CPU_' . $index . '_IDLE', $cpu_idle);
-                $this->GetOrCreateVariableCPU('CPU_' . $index . '_VCA_LOAD');
-                $this->SetValueInteger('CPU_' . $index . '_VCA_LOAD', $cpu_vca);
-                $this->GetOrCreateVariableCPU('CPU_' . $index . '_CODER_LOAD');
-                $this->SetValueInteger('CPU_' . $index . '_CODER_LOAD', $cpu_coder);
-                $this->GetOrCreateVariableCPU('CPU_' . $index . '_OTHER_LOAD');
-                $this->SetValueInteger('CPU_' . $index . '_OTHER_LOAD', $cpu_etc);
-                continue;
-            } else {
-                $Result = false;
-            }
-
-            if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-                trigger_error($this->InstanceID . ':' . 'CPU_LOAD ' . $index . ' - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-            }
-        }
-
-        $NbrETH = $this->ReadAttributeInteger('Number_ETH');
-        $RCPData = new RCPData();
-        $RCPData->Tag = RCPTag::TAG_ETH_LINK_STATUS;
-        $RCPData->DataType = RCPDataType::RCP_T_OCTET;
-        $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-
-        for ($index = 0; $index <= $NbrETH; $index++) {
-            $RCPData->Num = $index;
-            $RCPReplyData = $this->Send($RCPData);
-            /* @var $RCPReplyData RCPData */
-            if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-                $this->GetOrCreateVariableETH('ETH_' . $index);
-                $this->SetValueInteger('ETH_' . $index, $RCPReplyData->Payload);
-                continue;
-            } else {
-                $Result = false;
-            }
-
-            if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-                trigger_error($this->InstanceID . ':' . 'ETH_' . $index . ' - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-            }
-        }
-
-        return $Result;
+        echo implode(PHP_EOL, $this->Errors) . PHP_EOL;
+        return false;
     }
 
-    protected function IOChangeState($State)
+    /**
+     * Zyklische Abfrage per Timer: Fehler nur im Debug (Diagnosedaten, siehe Fehlerbehandlung).
+     */
+    protected function ProcessAction(string $Ident, mixed $Value): bool
+    {
+        if ($Ident != self::TimerRequestState) {
+            return false;
+        }
+        if ($this->HasActiveParent()) {
+            $this->UpdateState();
+        }
+        return true;
+    }
+
+    protected function IOChangeState(int $State): void
     {
         parent::IOChangeState($State);
         if ($State == IS_ACTIVE) {
             $this->Scan();
-            $this->RequestState();
-            $this->SetTimerInterval('RequestState', $this->ReadPropertyInteger('Interval') * 1000);
+            $this->UpdateState();
+            $this->SetTimerInterval(self::TimerRequestState, max($this->ReadPropertyInteger(self::PropertyInterval), 1) * 1000);
         } else {
-            $this->SetTimerInterval('RequestState', 0);
+            $this->SetTimerInterval(self::TimerRequestState, 0);
         }
     }
 
-    protected function ReadNBRofTempSens()
+    protected function DecodeRCPEvent(RCPData $RCPData): void
     {
-        $RCPData = new RCPData();
-        $RCPData->Tag = RCPTag::TAG_NBR_OF_TEMP_SENS;
-        $RCPData->DataType = RCPDataType::RCP_T_DWORD;
-        $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-        $RCPData->Num = 0;
-        /* @var $RCPReplyData RCPData */
-
-        $RCPReplyData = $this->Send($RCPData);
-        if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            return $RCPReplyData->Payload;
-        }
-
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-            trigger_error($this->InstanceID . ':' . 'READ NBR_OF_TEMP_SENS - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-        }
-
-        return 0;
     }
 
-    protected function ReadNBRofFans()
+    /**
+     * Liest alle Werte. Fehler einzelner Sensoren landen im Debug und in $this->Errors.
+     */
+    private function UpdateState(): bool
     {
-        $RCPData = new RCPData();
-        $RCPData->Tag = RCPTag::TAG_NBR_OF_FANS;
-        $RCPData->DataType = RCPDataType::RCP_T_DWORD;
-        $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-        $RCPData->Num = 0;
-        /* @var $RCPReplyData RCPData */
+        $this->Errors = [];
 
-        $RCPReplyData = $this->Send($RCPData);
-        if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            return $RCPReplyData->Payload;
+        // Temperaturen (Wert in 1/10 °C)
+        $Count = $this->ReadAttributeInteger(self::AttributeTemps);
+        for ($Index = 1; $Index <= $Count; $Index++) {
+            $Reply = $this->Read(RCPTag::TAG_TEMP_SENS, RCPDataType::RCP_T_DWORD, $Index);
+            if ($Reply->Error == RCPError::RCP_ERROR_READ_NOT_SUPPORTED) {
+                $this->WriteAttributeInteger(self::AttributeTemps, $Index - 1);
+                break;
+            }
+            if ($this->Failed($Reply, 'Temperature', $Index)) {
+                continue;
+            }
+            $this->RegisterVariableFloat('TEMP_' . $Index, sprintf($this->Translate('Temperature %d'), $Index), '~Temperature');
+            $this->SetValueFloat('TEMP_' . $Index, (int) $Reply->Payload / 10);
         }
 
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-            if ($RCPReplyData->Error != RCPError::RCP_ERROR_READ_NOT_SUPPORTED) {
-                trigger_error($this->InstanceID . ':' . 'READ NBR_OF_FANS - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
+        // Lüfter (U/min)
+        $Count = $this->ReadAttributeInteger(self::AttributeFans);
+        for ($Index = 1; $Index <= $Count; $Index++) {
+            $Reply = $this->Read(RCPTag::TAG_FAN_SPEED, RCPDataType::RCP_T_DWORD, $Index);
+            if ($Reply->Error == RCPError::RCP_ERROR_READ_NOT_SUPPORTED) {
+                $this->WriteAttributeInteger(self::AttributeFans, $Index - 1);
+                break;
+            }
+            if ($this->Failed($Reply, 'Fan speed', $Index)) {
+                continue;
+            }
+            $this->RegisterVariableInteger('FAN_SPEED_' . $Index, sprintf($this->Translate('Fan %d speed'), $Index));
+            $this->SetValueInteger('FAN_SPEED_' . $Index, (int) $Reply->Payload);
+        }
+        if ($Count > 0) {
+            $Reply = $this->Read(RCPTag::TAG_MINIMUM_FAN_SPEED, RCPDataType::RCP_T_DWORD, 1);
+            if (!$this->Failed($Reply, 'Minimum fan speed', 1)) {
+                $this->RegisterVariableInteger('FAN_MINSPEED', $this->Translate('Minimum fan speed'));
+                $this->SetValueInteger('FAN_MINSPEED', (int) $Reply->Payload);
             }
         }
 
-        return 0;
+        // CPU-Last in %: Byte 0 Leerlauf, 1 Codierung, 2 Videoanalyse
+        $Count = $this->ReadAttributeInteger(self::AttributeCPUs);
+        for ($Index = 1; $Index <= $Count; $Index++) {
+            $Reply = $this->Read(RCPTag::TAG_CPU_LOAD, RCPDataType::RCP_P_OCTET, $Index);
+            if ($this->Failed($Reply, 'CPU load', $Index)) {
+                continue;
+            }
+            $Payload = (string) $Reply->Payload;
+            if (strlen($Payload) < 3) {
+                continue;
+            }
+            $Idle = ord($Payload[0]);
+            $Coder = ord($Payload[1]);
+            $VCA = ord($Payload[2]);
+            $Load = 100 - $Idle;
+            $Values = [
+                'SUMMARY_LOAD' => ['CPU %d load', $Load],
+                'IDLE'         => ['CPU %d idle', $Idle],
+                'VCA_LOAD'     => ['CPU %d video analysis load', $VCA],
+                'CODER_LOAD'   => ['CPU %d coder load', $Coder],
+                'OTHER_LOAD'   => ['CPU %d other load', $Load - $Coder - $VCA]
+            ];
+            foreach ($Values as $Suffix => [$Name, $Value]) {
+                $Ident = 'CPU_' . $Index . '_' . $Suffix;
+                $this->RegisterVariableInteger($Ident, sprintf($this->Translate($Name), $Index), '~Intensity.100');
+                $this->SetValueInteger($Ident, $Value);
+            }
+        }
+
+        // Netzwerkverbindung (Port 0 ist die eingebaute Schnittstelle)
+        $Count = $this->ReadAttributeInteger(self::AttributeETH);
+        $Presentation = $this->GetLinkStatePresentation();
+        for ($Index = 0; $Index <= $Count; $Index++) {
+            $Reply = $this->Read(RCPTag::TAG_ETH_LINK_STATUS, RCPDataType::RCP_T_OCTET, $Index);
+            if ($this->Failed($Reply, 'Network link', $Index)) {
+                continue;
+            }
+            $this->RegisterVariableInteger('ETH_' . $Index, sprintf($this->Translate('Network link %d'), $Index), $Presentation);
+            $this->SetValueInteger('ETH_' . $Index, (int) $Reply->Payload);
+        }
+        return count($this->Errors) == 0;
     }
 
-    protected function ReadNBRofCPU()
+    /**
+     * Darstellung „Aufzählung“ für den Zustand der Netzwerkverbindung.
+     */
+    private function GetLinkStatePresentation(): array
+    {
+        $Options = [];
+        foreach (self::LinkStates as $Value => $Caption) {
+            $Options[$Value] = $this->Translate($Caption);
+        }
+        return BVIPPresentation::Enumeration($Options);
+    }
+
+    private function Read(int $Tag, int $DataType, int $Num): RCPData
     {
         $RCPData = new RCPData();
-        $RCPData->Tag = RCPTag::TAG_CPU_COUNT;
-        $RCPData->DataType = RCPDataType::RCP_T_DWORD;
+        $RCPData->Tag = $Tag;
+        $RCPData->DataType = $DataType;
         $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-        $RCPData->Num = 0;
-        /* @var $RCPReplyData RCPData */
-
-        $RCPReplyData = $this->Send($RCPData);
-        if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            return $RCPReplyData->Payload;
-        }
-
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-            trigger_error($this->InstanceID . ':' . 'READ NBR_OF_CPU - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-        }
-
-        return 0;
+        $RCPData->Num = $Num;
+        return $this->Send($RCPData);
     }
 
-    protected function ReadNBRofETH()
+    /**
+     * Prüft eine Antwort; Fehler gehen ins Debug und in die Sammelmeldung. Der Wert der Variable bleibt erhalten.
+     */
+    private function Failed(RCPData $Reply, string $Context, int $Index): bool
     {
-        $RCPData = new RCPData();
-        $RCPData->Tag = RCPTag::TAG_NBR_OF_EXT_ETH_PORTS;
-        $RCPData->DataType = RCPDataType::RCP_T_DWORD;
-        $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-        $RCPData->Num = 0;
-        /* @var $RCPReplyData RCPData */
-
-        $RCPReplyData = $this->Send($RCPData);
-        if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            return $RCPReplyData->Payload;
+        if ($Reply->Error == RCPError::RCP_ERROR_NO_ERROR) {
+            return false;
         }
-
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-            trigger_error($this->InstanceID . ':' . 'READ NBR_OF_EXT_ETH_PORTS - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-        }
-
-        return 0;
+        $Message = $this->Translate($Context) . ' ' . $Index . ': ' . $this->Translate(RCPError::ToString($Reply->Error));
+        $this->SendDebug('Error', $Message, 0);
+        $this->Errors[] = $Message;
+        return true;
     }
 
-    protected function GetOrCreateVariableRPM(string $Ident)
+    /**
+     * Liest die Anzahl eines Sensortyps (0 bei Fehler oder fehlender Unterstützung).
+     */
+    private function ReadCount(int $Tag): int
     {
-        $vid = @$this->GetIDForIdent($Ident);
-        if ($vid == false) {
-            $vid = $this->RegisterVariableInteger($Ident, $Ident);
+        $Reply = $this->Read($Tag, RCPDataType::RCP_T_DWORD, 0);
+        if ($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) {
+            $this->SendDebug('Count ' . RCPTag::ToString($Tag), RCPError::ToString($Reply->Error), 0);
+            return 0;
         }
-
-        return $vid;
-    }
-
-    protected function GetOrCreateVariableTEMP(string $Ident)
-    {
-        $vid = @$this->GetIDForIdent($Ident);
-        if ($vid == false) {
-            $vid = $this->RegisterVariableFloat($Ident, $Ident, '~Temperature');
-        }
-
-        return $vid;
-    }
-
-    protected function GetOrCreateVariableCPU(string $Ident)
-    {
-        $vid = @$this->GetIDForIdent($Ident);
-        if ($vid == false) {
-            $vid = $this->RegisterVariableInteger($Ident, $Ident, '~Intensity.100');
-        }
-
-        return $vid;
-    }
-
-    protected function GetOrCreateVariableETH(string $Ident)
-    {
-        $vid = @$this->GetIDForIdent($Ident);
-        if ($vid == false) {
-            $vid = $this->RegisterVariableInteger($Ident, $Ident, 'BVIP.LinkState');
-        }
-
-        return $vid;
-    }
-
-    protected function DecodeRCPEvent(RCPData $RCPData)
-    {
-        // empty
+        return (int) $Reply->Payload;
     }
 }
 

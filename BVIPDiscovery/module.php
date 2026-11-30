@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../libs/BVIPTraits.php';  // diverse Klassen
+require_once __DIR__ . '/../libs/BVIPLibrary.php';
 /*
  * @addtogroup bvip
  * @{
@@ -30,14 +30,13 @@ require_once __DIR__ . '/../libs/BVIPTraits.php';  // diverse Klassen
  * @example <b>Ohne</b>
  *
  */
-class BVIPDiscovery extends IPSModule
+class BVIPDiscovery extends IPSModuleStrict
 {
-    use \bvip\DebugHelper;
-    use \bvip\BufferHelper;
+    use \BVIP\DebugHelper;
 
-    public const ModuleConfigurator = '{F9C6AC71-533B-4F93-8C9C-B348FAA336D2}';
-    public const ModuleSplitter = '{58E3A4FB-61F2-4C30-8563-859722F6522D}';
-    public const ModuleClientSocket = '{3CFF0FD9-E306-41DB-9B5A-9D06D38576C3}';
+    public const ModuleConfigurator = BVIPGUID::Configurator;
+    public const ModuleSplitter = BVIPGUID::Splitter;
+    public const ModuleClientSocket = BVIPGUID::ClientSocket;
 
     /**
      * Protokolle wie im Splitter (Property Transport): Feld der Scan-Antwort, Standardport, Bezeichnung.
@@ -54,17 +53,17 @@ class BVIPDiscovery extends IPSModule
     /**
      * Interne Funktion des SDK.
      */
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
-        $this->RegisterPropertyString('User', 'service');
-        $this->RegisterPropertyString('Password', '');
+        $this->RegisterPropertyString(BVIPProperty::User, 'service');
+        $this->RegisterPropertyString(BVIPProperty::Password, '');
     }
 
     /**
      * Interne Funktion des SDK.
      */
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
     }
@@ -72,7 +71,7 @@ class BVIPDiscovery extends IPSModule
     /**
      * Interne Funktion des SDK.
      */
-    public function GetConfigurationForm()
+    public function GetConfigurationForm(): string
     {
         $Form = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
         $Configurators = $this->GetExistingConfigurators();

@@ -26,7 +26,20 @@
             "Command specific error": "Kommando spezifischer Fehler",
             "Adress format error": "Adressformat Fehler",
             "Video line": "Videokanal",
-            "none": "keine"
+            "none": "keine",
+            "Invalid Ident": "Ungültiger Ident",
+            "The selected video line does not exist on this device.": "Den gewählten Videokanal gibt es an diesem Gerät nicht.",
+            "The configurator needs an active splitter. Please check the connection to the device.": "Der Konfigurator benötigt einen aktiven Splitter. Bitte die Verbindung zum Gerät prüfen.",
+            "Read name of video line": "Name des Videokanals lesen",
+            "Write name of video line": "Name des Videokanals schreiben",
+            "Read number": "Anzahl lesen",
+            "Read state": "Zustand lesen",
+            "Read name": "Name lesen",
+            "Write name": "Name schreiben",
+            "Type": "Typ",
+            "Name": "Name",
+            "invalid ClientId2": "ungültige ClientId2",
+            "invalid ClientId": "ungültige ClientId"
         }
     }
 }

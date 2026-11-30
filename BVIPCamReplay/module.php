@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../libs/BVIPBase.php';
+require_once __DIR__ . '/../libs/BVIPLineBase.php';
 
 /*
  * @addtogroup bvip
@@ -11,236 +11,135 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  * @package       BVIP
  * @file          module.php
  * @author        Michael Tröger <nall4chan@gmail.com>
- * @copyright     2020 Michael Tröger
+ * @copyright     2026 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
- * @version       3.1
+ * @version       3.10
  *
  */
 
 /**
- * BVIPCamReplay Klasse implementiert eine Device für die Einbindung eines Wiedergabestream.
- * Erweitert BVIPBase.
- *
- * @author        Michael Tröger <nall4chan@gmail.com>
- * @copyright     2020 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
- *
- * @version       3.1
- *
- * @example <b>Ohne</b>
+ * BVIPCamReplay: Wiedergabe einer Aufzeichnung als RTSP-Medienobjekt mit Steuerung der Geschwindigkeit.
  */
-class BVIPCamReplay extends BVIPBase
+class BVIPCamReplay extends BVIPLineBase
 {
-    protected static $RCPTags = [];
+    use \BVIP\VariableProfileHelper;
+
+    /** Variablenprofil bis Version 3.0, ersetzt durch eine Darstellung */
+    private const LegacyProfile = 'BVIP.ReplayControl';
+    /** Mindest-Firmware für die Wiedergabe per RTSP */
+    private const MinFirmware = 5.7;
+    /** Eigenschaften */
+    private const PropertyRecording = 'Recording';
+    private const PropertyAutoplay = 'Autoplay';
+    /** Statusvariable und Medienobjekt */
+    private const VariableControl = 'CONTROL';
+    private const MediaStream = 'STREAM';
+    /** Geschwindigkeiten der Wiedergabe => Beschriftung */
+    private const ControlOptions = [
+        -16 => '16x', -8 => '8x', -4 => '4x', -2 => '<<', -1 => '<',
+        0   => 'II',
+        1   => '>', 2 => '>>', 4 => '4x', 8 => '8x', 16 => '16x'
+    ];
 
     /**
      * Interne Funktion des SDK.
      */
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
-        $this->RegisterPropertyBoolean('Rename', false);
-        $this->RegisterPropertyInteger('Line', 1);
-        $this->RegisterPropertyInteger('Recording', 1);
-        $this->RegisterPropertyBoolean('Autoplay', true);
+        $this->RegisterPropertyInteger(self::PropertyRecording, 1);
+        $this->RegisterPropertyBoolean(self::PropertyAutoplay, true);
     }
 
     /**
      * Interne Funktion des SDK.
      */
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
+        $this->RegisterVariableInteger(self::VariableControl, $this->Translate('Control'), BVIPPresentation::Enumeration(self::ControlOptions));
+        $this->EnableAction(self::VariableControl);
+        // Die eigene Variable nutzt jetzt die Darstellung; altes Profil löschen, wenn es niemand mehr nutzt
+        $this->UnregisterProfile(self::LegacyProfile);
+        $this->SetValueInteger(self::VariableControl, $this->ReadPropertyBoolean(self::PropertyAutoplay) ? 1 : 0);
         parent::ApplyChanges();
-        if (IPS_GetKernelRunlevel() != KR_READY) {
-            return;
-        }
-        $this->RegisterProfileIntegerEx('BVIP.ReplayControl', '', '', '', [
-            [-16, '16x', '', 0],
-            [-8, '8x', '', 0],
-            [-4, '4x', '', 0],
-            [-2, '<<', '', 0],
-            [-1, '<', '', 0],
-            [0, 'II', '', 0],
-            [1, '>', '', 0],
-            [2, '>>', '', 0],
-            [4, '4x', '', 0],
-            [8, '8x', '', 0],
-            [16, '16x', '', 0]
-        ]);
-        $this->RegisterVariableInteger('CONTROL', $this->Translate('Control'), 'BVIP.ReplayControl');
-        $this->EnableAction('CONTROL');
-        $this->SetValue('CONTROL', ($this->ReadPropertyBoolean('Autoplay') ? 1 : 0));
-
-        if ($this->HasActiveParent()) {
-            $this->IOChangeState(IS_ACTIVE);
-        }
     }
 
-    public function GetConfigurationForm()
+    /**
+     * Interne Funktion des SDK.
+     */
+    public function GetConfigurationForm(): string
+    {
+        $Form = json_decode(parent::GetConfigurationForm(), true);
+        $Firmware = $this->GetFirmware();
+        if (($Firmware > 0) && ($Firmware < self::MinFirmware)) {
+            array_unshift($Form['elements'], ['type' => 'Label', 'caption' => 'Firmware is not supported.']);
+            // Die Auswahl des Videokanals ist jetzt das zweite Element, die Optionen wurden schon gesetzt.
+        }
+        return json_encode($Form);
+    }
+
+    /**
+     * Setzt die Adresse des Medienobjekts für die aktuelle Geschwindigkeit (Instanz-Funktion BVIP_RequestState).
+     * Die Zugangsdaten stammen aus dem Splitter und stehen nur im Medienobjekt.
+     */
+    public function RequestState(): bool
     {
         $Firmware = $this->GetFirmware();
-        if ($Firmware < 5.7) {
-            $Form['actions'][0] = [
-                'type'  => 'PopupAlert',
-                'popup' => [
-                    'items' => [[
-                        'type'    => 'Label',
-                        'caption' => 'Firmware is not supported.'
-                    ]]
-                ]
-            ];
-            return json_encode($Form);
-        }
-
-        $data = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
-        $data['elements'][0]['options'] = $this->GetVideoLineOptions();
-
-        return json_encode($data);
-    }
-
-    public function RequestAction($Ident, $Value)
-    {
-        if (parent::RequestAction($Ident, $Value)) {
-            return;
-        }
-        if ($Ident != 'CONTROL') {
-            echo 'Invalid ident.';
-            return;
-        }
-        $this->SetValue('CONTROL', $Value);
-        return $this->RequestState();
-    }
-
-    public function RequestState()
-    {
-        $Firmware = $this->GetFirmware();
-        if ($Firmware < 5.7) {
-            return;
+        if (($Firmware > 0) && ($Firmware < self::MinFirmware)) {
+            echo $this->Translate('Firmware is not supported.') . PHP_EOL;
+            return false;
         }
         $Host = '';
         $User = '';
         $Pass = '';
-        $line = $this->ReadPropertyInteger('Line');
-        $stream = $this->ReadPropertyInteger('Recording');
-        $ParentId = $this->ParentID;
-        if ($ParentId > 0) {
-            $IOId = @IPS_GetInstance($ParentId)['ConnectionID'];
-            $User = IPS_GetProperty($ParentId, 'User');
-            $Pass = IPS_GetProperty($ParentId, 'Password');
+        if ($this->ParentID > 0) {
+            $IOId = @IPS_GetInstance($this->ParentID)['ConnectionID'];
+            $User = (string) IPS_GetProperty($this->ParentID, BVIPProperty::User);
+            $Pass = (string) IPS_GetProperty($this->ParentID, BVIPProperty::Password);
             if ($IOId > 0) {
-                $Host = IPS_GetProperty($IOId, 'Host');
+                $Host = (string) IPS_GetProperty($IOId, 'Host');
             }
         }
-        $Auth = '';
         if ($Host == '') {
-            $Url = '';
-        } else {
-            // Zugangsdaten immer aus dem Splitter, sie stehen nur im Medienobjekt
-            if ($Pass != '') {
-                $Auth = rawurlencode($User) . ':' . rawurlencode($Pass) . '@';
-            }
-            $Speed = $this->GetValue('CONTROL');
-            $Url = 'rtsp://' . $Auth . $Host . '?rec=1&rnd=' . $this->InstanceID . '&line=' . $line . '&inst=' . $stream . '&seek=0xFFFFFFFF&speed=' . $Speed;
+            echo $this->Translate('Instance has no active parent.') . PHP_EOL;
+            return false;
         }
-        $mid = @$this->GetIDForIdent('STREAM');
-        if ($mid == false) {
-            $mid = IPS_CreateMedia(MEDIATYPE_STREAM);
-            IPS_SetParent($mid, $this->InstanceID);
-            IPS_SetName($mid, 'STREAM');
-            IPS_SetIdent($mid, 'STREAM');
+        $Auth = ($Pass != '') ? rawurlencode($User) . ':' . rawurlencode($Pass) . '@' : '';
+        $Url = 'rtsp://' . $Auth . $Host . '?rec=1&rnd=' . $this->InstanceID
+            . '&line=' . $this->ReadPropertyInteger(BVIPProperty::Line)
+            . '&inst=' . $this->ReadPropertyInteger(self::PropertyRecording)
+            . '&seek=0xFFFFFFFF&speed=' . $this->GetValue(self::VariableControl);
+        $MediaID = $this->FindIDForIdent(self::MediaStream);
+        if ($MediaID == 0) {
+            $MediaID = IPS_CreateMedia(MEDIATYPE_STREAM);
+            IPS_SetParent($MediaID, $this->InstanceID);
+            IPS_SetName($MediaID, $this->Translate('Replay'));
+            IPS_SetIdent($MediaID, self::MediaStream);
         }
-        IPS_SetMediaFile($mid, $Url, false);
+        IPS_SetMediaFile($MediaID, $Url, false);
         // Zugangsdaten nie im Klartext im Debug ausgeben
         $this->SendDebug('URL', ($Auth === '') ? $Url : str_replace($Auth, '***:***@', $Url), 0);
+        return true;
     }
 
-    public function RequestName()
+    /**
+     * Bedienung der Steuervariable.
+     */
+    protected function ProcessAction(string $Ident, mixed $Value): bool
     {
-        $Line = $this->ReadPropertyInteger('Line');
-        if ($Line == 0) {
-            trigger_error($this->InstanceID . ':' . $this->Translate('Videoline not valid.'), E_USER_NOTICE);
-
+        if ($Ident != self::VariableControl) {
             return false;
         }
-        if ($this->ReadNbrOfVideoIn() < $Line) {
-            trigger_error($this->InstanceID . ':' . $this->Translate('Videoline not valid.'), E_USER_NOTICE);
-
-            return false;
-        }
-        $RCPData = new RCPData();
-        $RCPData->Tag = RCPTag::TAG_CAMNAME;
-        $RCPData->DataType = RCPDataType::RCP_P_UNICODE;
-        $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-        $RCPData->Num = $Line;
-        $RCPReplyData = $this->Send($RCPData);
-        /* @var $RCPReplyData RCPData */
-        if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            if (IPS_GetName($this->InstanceID) != $RCPReplyData->Payload) {
-                IPS_SetName($this->InstanceID, $RCPReplyData->Payload);
-            }
-
+        if (!array_key_exists((int) $Value, self::ControlOptions)) {
+            echo $this->Translate('Invalid value.') . PHP_EOL;
             return true;
         }
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-            trigger_error($this->InstanceID . ':' . 'Write Name Line' . $Line . ' - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-        }
-
-        return false;
+        $this->SetValueInteger(self::VariableControl, (int) $Value);
+        $this->RequestState();
+        return true;
     }
 
-    public function SetName(string $Name, string $Ident)
-    {
-        $Line = $this->ReadPropertyInteger('Line');
-        if ($Line == 0) {
-            trigger_error($this->InstanceID . ':' . $this->Translate('Videoline not valid.'), E_USER_NOTICE);
-
-            return false;
-        }
-        if ($this->ReadNbrOfVideoIn() < $Line) {
-            trigger_error($this->InstanceID . ':' . $this->Translate('Videoline not valid.'), E_USER_NOTICE);
-
-            return false;
-        }
-        $RCPData = new RCPData();
-        $RCPData->Tag = RCPTag::TAG_CAMNAME;
-        $RCPData->DataType = RCPDataType::RCP_P_UNICODE;
-        $RCPData->RW = RCPReadWrite::RCP_DO_WRITE;
-        $RCPData->Payload = $Name;
-        $RCPData->Num = $Line;
-        $RCPReplyData = $this->Send($RCPData);
-        /* @var $RCPReplyData RCPData */
-        if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            if ($this->ReadPropertyBoolean('Rename') && (IPS_GetName($this->InstanceID) != $Name)) {
-                IPS_SetName($this->InstanceID, $Name);
-            }
-
-            return true;
-        }
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-            trigger_error($this->InstanceID . ':' . 'Write Name Line' . $Line . ' - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-        }
-
-        return false;
-    }
-
-    protected function IOChangeState($State)
-    {
-        parent::IOChangeState($State);
-        if ($State == IS_ACTIVE) {
-            if ($this->ReadPropertyBoolean('Rename') === true) {
-                $this->RequestName();
-            }
-            if ($this->ReadNbrOfVideoIn() >= $this->ReadPropertyInteger('Line')) {
-                $this->SetStatus(IS_ACTIVE);
-                $this->RequestState();
-            } else {
-                $this->SetStatus(IS_EBASE + 2);
-                trigger_error($this->InstanceID . ':' . $this->Translate('Videoline not valid.'), E_USER_NOTICE);
-            }
-        }
-    }
-
-    protected function DecodeRCPEvent(RCPData $RCPData)
+    protected function DecodeRCPEvent(RCPData $RCPData): void
     {
     }
 }

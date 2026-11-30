@@ -11,168 +11,145 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  * @package       BVIP
  * @file          module.php
  * @author        Michael Tröger <nall4chan@gmail.com>
- * @copyright     2020 Michael Tröger
+ * @copyright     2026 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
- * @version       3.1
+ * @version       3.10
  *
  */
 
 /**
- * BVIPVirtualInputs Klasse implementiert eine Device für Virtuelle Eingänge.
- * Erweitert BVIPBase.
- *
- * @author        Michael Tröger <nall4chan@gmail.com>
- * @copyright     2020 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
- *
- * @version       3.1
- *
- * @example <b>Ohne</b>
+ * BVIPVirtualInputs: Virtuelle Alarmeingänge des Geräts.
  */
 class BVIPVirtualInputs extends BVIPBase
 {
+    private const IdentPrefix = 'VIRTUAL_';
+    /** Maximale Länge des Alarmtextes (CONF_SET_VIRTUAL_ALARM_ID) */
+    private const MaxTextLength = 32;
+    /** Mindest-Firmware für den Alarmtext */
+    private const MinFirmwareText = 5.0;
+
     protected static $RCPTags = [RCPTag::TAG_VIRTUAL_ALARM_STATE];
 
     /**
      * Interne Funktion des SDK.
      */
-    public function Create()
-    {
-        parent::Create();
-    }
-
-    /**
-     * Interne Funktion des SDK.
-     */
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
-
         if (IPS_GetKernelRunlevel() != KR_READY) {
             return;
         }
-
         if ($this->HasActiveParent()) {
             $this->IOChangeState(IS_ACTIVE);
         }
     }
 
-    public function WriteBoolean(string $Ident, bool $Value)
+    /**
+     * Setzt einen virtuellen Eingang (Instanz-Funktion BVIP_WriteBoolean).
+     *
+     * @param string $Ident Ident der Statusvariable, z. B. VIRTUAL_1.
+     * @param bool   $Value Neuer Zustand.
+     */
+    public function WriteBoolean(string $Ident, bool $Value): bool
     {
-        if (!is_bool($Value)) {
-            trigger_error($this->InstanceID . ':' . sprintf($this->Translate('Value must be %s.'), 'bool'), E_USER_NOTICE);
+        $Index = $this->IndexFromIdent($Ident);
+        if ($Index == 0) {
             return false;
         }
         $RCPData = new RCPData();
         $RCPData->Tag = RCPTag::TAG_VIRTUAL_ALARM_STATE;
         $RCPData->DataType = RCPDataType::RCP_F_FLAG;
         $RCPData->RW = RCPReadWrite::RCP_DO_WRITE;
-        $result = [];
-        preg_match('/\d+/', $Ident, $result);
-        $RCPData->Num = (int) $result[0];
+        $RCPData->Num = $Index;
         $RCPData->Payload = $Value;
-
-        /* @var $RCPReplyData RCPData */
-        $RCPReplyData = $this->Send($RCPData);
-        if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            // Die Antwort des Geräts enthält den Zustand vor dem Schreiben (live geprüft),
-            // der neue Zustand folgt als Message. Kein Fehler ist daher Erfolg.
-            return true;
+        $Reply = $this->Send($RCPData);
+        if ($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) {
+            $this->EchoRCPError('Switch virtual input', $Reply);
+            return false;
         }
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-            trigger_error($this->InstanceID . ':' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-        }
-
-        return false;
+        // Die Antwort des Geräts enthält den Zustand vor dem Schreiben (live geprüft), der neue Zustand folgt als Message.
+        return true;
     }
 
-    public function WriteString(string $Ident, string $Value)
+    /**
+     * Setzt den Alarmtext eines virtuellen Eingangs (Instanz-Funktion BVIP_WriteString, ab Firmware 5.0).
+     *
+     * @param string $Ident Ident der Statusvariable, z. B. VIRTUAL_1.
+     * @param string $Value Text, höchstens 32 Zeichen.
+     */
+    public function WriteString(string $Ident, string $Value): bool
     {
-        if (!is_string($Value)) {
-            trigger_error($this->InstanceID . ':' . sprintf($this->Translate('Value must be %s.'), 'string'), E_USER_NOTICE);
-
+        $Index = $this->IndexFromIdent($Ident);
+        if ($Index == 0) {
             return false;
         }
-        if (strlen($Value) > 32) {
-            trigger_error($this->InstanceID . ':' . $this->Translate('VirtualAlarm-String max size is 32 char.'), E_USER_NOTICE);
-
+        if (mb_strlen($Value) > self::MaxTextLength) {
+            echo $this->Translate('The text of a virtual input must not be longer than 32 characters.') . PHP_EOL;
             return false;
         }
-        if ($this->GetFirmware() < 5) {
-            trigger_error($this->InstanceID . ':' . $this->Translate('Device-Firmware must be 5.0 or higher.'), E_USER_NOTICE);
-
+        if ($this->GetFirmware() < self::MinFirmwareText) {
+            echo $this->Translate('Device firmware must be 5.0 or higher.') . PHP_EOL;
             return false;
         }
         $RCPData = new RCPData();
         $RCPData->Tag = RCPTag::TAG_SET_VIRTUAL_ALARM_ID;
         $RCPData->DataType = RCPDataType::RCP_P_UNICODE;
         $RCPData->RW = RCPReadWrite::RCP_DO_WRITE;
-        $result = [];
-        preg_match('/\d+/', $Ident, $result);
-        $RCPData->Num = (int) $result[0];
+        $RCPData->Num = $Index;
         $RCPData->Payload = $Value;
-
-        /* @var $RCPReplyData RCPData */
-        $RCPReplyData = $this->Send($RCPData);
-        if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            return true;
+        $Reply = $this->Send($RCPData);
+        if ($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) {
+            $this->EchoRCPError('Write text of virtual input', $Reply);
+            return false;
         }
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-            trigger_error($this->InstanceID . ':' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-        }
-
-        return false;
+        return true;
     }
 
-    public function RequestAction($Ident, $Value)
+    /**
+     * Liest den Zustand aller virtuellen Eingänge (Instanz-Funktion BVIP_RequestState).
+     */
+    public function RequestState(): bool
     {
-        if (parent::RequestAction($Ident, $Value)) {
-            return;
-        }
-
-        return $this->WriteBoolean($Ident, (bool) $Value);
-    }
-
-    public function RequestState()
-    {
-        $Result = true;
-
-        $Nbr = $this->GetNbrOfVirtualAlarms();
-
-        $RCPData = new RCPData();
-        $RCPData->Tag = RCPTag::TAG_VIRTUAL_ALARM_STATE;
-        $RCPData->DataType = RCPDataType::RCP_F_FLAG;
-        $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-
-        for ($index = 1; $index <= $Nbr; $index++) {
-            $RCPData->Num = $index;
-            $RCPReplyData = $this->Send($RCPData);
-            /* @var $RCPReplyData RCPData */
-            if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-                $this->DecodeRCPEvent($RCPReplyData);
-                continue;
-            } else {
-                $Result = false;
+        $Count = $this->GetNbrOfVirtualAlarms();
+        for ($Index = 1; $Index <= $Count; $Index++) {
+            $RCPData = new RCPData();
+            $RCPData->Tag = RCPTag::TAG_VIRTUAL_ALARM_STATE;
+            $RCPData->DataType = RCPDataType::RCP_F_FLAG;
+            $RCPData->RW = RCPReadWrite::RCP_DO_READ;
+            $RCPData->Num = $Index;
+            $Reply = $this->Send($RCPData);
+            if ($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) {
+                $this->EchoRCPError('Read state', $Reply);
+                return false;
             }
-
-            if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-                trigger_error($this->InstanceID . ':' . 'VIRTUAL_' . $index . ' - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-            }
+            $this->DecodeRCPEvent($Reply);
         }
-
-        return $Result;
+        return true;
     }
 
-    protected function IOChangeState($State)
+    protected function ProcessAction(string $Ident, mixed $Value): bool
     {
-        parent::IOChangeState($State);
+        $this->WriteBoolean($Ident, (bool) $Value);
+        return true;
     }
 
-    protected function DecodeRCPEvent(RCPData $RCPData)
+    protected function DecodeRCPEvent(RCPData $RCPData): void
     {
-        $Ident = 'VIRTUAL_' . $RCPData->Num;
-        $this->RegisterVariableBoolean($Ident, $Ident, '~Alert');
-        $this->SetValueBoolean($Ident, $RCPData->Payload);
+        $Ident = self::IdentPrefix . $RCPData->Num;
+        $this->RegisterVariableBoolean($Ident, sprintf($this->Translate('Virtual input %d'), $RCPData->Num), '~Alert');
+        $this->SetValueBoolean($Ident, (bool) $RCPData->Payload);
+    }
+
+    /**
+     * Nummer des Eingangs aus dem Ident; meldet ungültige Idents an den Aufrufer.
+     */
+    private function IndexFromIdent(string $Ident): int
+    {
+        if (preg_match('/^' . self::IdentPrefix . '(\d+)$/', $Ident, $Match) && ((int) $Match[1] > 0)) {
+            return (int) $Match[1];
+        }
+        echo $this->Translate('Invalid Ident') . PHP_EOL;
+        return 0;
     }
 }
 

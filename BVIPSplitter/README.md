@@ -1,11 +1,12 @@
-[![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
-[![Version](https://img.shields.io/badge/Modul%20Version-3.00-blue.svg)]()
+[![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
+[![Version](https://img.shields.io/badge/Modul%20Version-3.10-blue.svg)]()
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
-[![Version](https://img.shields.io/badge/Symcon%20Version-5.1%20%3E-green.svg)](https://www.symcon.de/forum/threads/30857-IP-Symcon-5-1-%28Stable%29-Changelog)
+[![Version](https://img.shields.io/badge/Symcon%20Version-9.0%20%3E-green.svg)](https://www.symcon.de/de/service/dokumentation/)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
 
 # BVIP Splitter <!-- omit in toc -->
-**todo**  
+
+Verbindung zu einem Bosch Video IP Gerät per RCP+.
 
 ## Dokumentation <!-- omit in toc -->
 
@@ -13,108 +14,111 @@
 
 - [1. Funktionsumfang](#1-funktionsumfang)
 - [2. Voraussetzungen](#2-voraussetzungen)
-- [3. Installation](#3-installation)
-- [4. Einrichten der Instanzen in IP-Symcon](#4-einrichten-der-instanzen-in-ip-symcon)
-- [5. Statusvariablen und Profile](#5-statusvariablen-und-profile)
-- [6. WebFront](#6-webfront)
+- [3. Software-Installation](#3-software-installation)
+- [4. Einrichten der Instanzen in Symcon](#4-einrichten-der-instanzen-in-symcon)
+- [5. Statusvariablen](#5-statusvariablen)
+- [6. Visualisierung](#6-visualisierung)
+  - [Kachel Visualisierung](#kachel-visualisierung)
+  - [WebFront Visualisierung](#webfront-visualisierung)
 - [7. PHP-Befehlsreferenz](#7-php-befehlsreferenz)
-- [8. Anhang](#8-anhang)
-- [9. Lizenz](#9-lizenz)
+- [8. Aktionen](#8-aktionen)
+- [9. Anhang](#9-anhang)
+  - [1. Changelog](#1-changelog)
+  - [2. Spenden](#2-spenden)
+- [10. Lizenz](#10-lizenz)
 
 ## 1. Funktionsumfang
 
+- Anmeldung am Gerät und Empfang der Ereignisse (Alarme, Eingänge, Relais, Videoanalyse …).
+- Protokoll RCP+ (TCP-Port 1756) oder RCP+ über den Webserver des Geräts (HTTP bzw. HTTPS), z. B. wenn der RCP+ Port abgeschaltet oder durch eine Firewall gesperrt ist.
+- Liest Firmware und Fähigkeiten des Geräts (Videokanäle, serielle Ports, Ein- und Ausgänge) für Konfigurator und Geräte-Instanzen.
 
 ## 2. Voraussetzungen
 
- - IPS 5.1 oder höher
+- Symcon 9.0 oder höher
+- Bosch Video IP Gerät (Kamera, Encoder, Decoder, VRM) mit RCP+
 
-## 3. Installation
+## 3. Software-Installation
 
-**IPS 5.1:**  
-   Bei privater Nutzung:
-     Über den 'Module-Store' in IPS.  
-   **Bei kommerzieller Nutzung (z.B. als Errichter oder Integrator) wenden Sie sich bitte an den Autor.**  
+Die Library „BOSCH Video Library“ wird über den Module Store installiert.  
+**Bei kommerzieller Nutzung (z.B. als Errichter oder Integrator) wenden Sie sich bitte an den Autor.**
 
-## 4. Einrichten der Instanzen in IP-Symcon
+## 4. Einrichten der Instanzen in Symcon
 
-Eine einfache Einrichtung ist über den Konfigurator [BVIP Konfigurator](../../BVIPConfigurator/readme.md) möglich.  
-Bei der manuellen Einrichtung ist die Instanz im Dialog 'Instanz hinzufügen' unter dem Hersteller 'BOSCH' zu finden.  
-![Instanz hinzufügen](imgs/add.png)  
+Der Splitter wird am einfachsten über die [BVIP Discovery](../BVIPDiscovery/README.md) zusammen mit Konfigurator und Client Socket angelegt.  
+Die Schaltfläche **I/O-Instanz öffnen** öffnet den übergeordneten Client Socket. Dort werden die Adresse (Host) des Geräts und „Aktiv“ eingestellt. Port und TLS-Einstellungen des Client Socket verwaltet der Splitter: Er setzt sie beim Übernehmen passend zum Protokoll.
 
-**Konfigurationsseite:**  
-![Instanz hinzufügen](imgs/conf.png)  
+| Eigenschaft | Name | Typ | Standardwert | Beschreibung |
+| :---------- | :--- | :-- | :----------- | :----------- |
+| Protokoll | Transport | integer | 0 | `0` = RCP+ (TCP-Port 1756), `1` = HTTP, `2` = HTTPS |
+| Port | Port | integer | 0 | `0` = Standard des Protokolls (1756, 80 bzw. 443), sonst der verwendete Port (1–65535), z. B. 8080 |
+| Zertifikat prüfen | VerifyCertificate | boolean | false | Nur bei HTTPS sichtbar: Zertifikat und Hostnamen des Geräts prüfen |
+| Benutzer | User | string | service | Benutzer am Gerät (Bereich „Zugangsdaten“). Standardbenutzer: `service`, `user`, `live` |
+| Passwort | Password | string |  | Passwort des Benutzers |
 
-Die Schaltfläche **I/O-Instanz öffnen** öffnet den übergeordneten Client Socket. Dort werden die Adresse (Host) des Geräts und „Aktiv“ eingestellt.
+Beispiel für das Ändern einer Eigenschaft per Skript:
 
-| Eigenschaft       | Name              | Typ     | Standardwert | Beschreibung                                                                          |
-| :---------------- | :---------------- | :------ | :----------- | :------------------------------------------------------------------------------------ |
-| Protokoll         | Transport         | integer | 0            | `0` = RCP+ (TCP-Port 1756), `1` = HTTP, `2` = HTTPS                                   |
-| Port              | Port              | integer | 0            | `0` = Standard des Protokolls (1756, 80 bzw. 443), sonst der verwendete Port (1–65535) |
-| Zertifikat prüfen | VerifyCertificate | boolean | false        | Nur bei HTTPS sichtbar: Zertifikat und Hostnamen des Geräts prüfen                    |
-| Benutzer          | User              | string  | service      | Benutzer am Gerät (Bereich „Zugangsdaten“). Standardbenutzer: `service`, `user`, `live` |
-| Passwort          | Password          | string  |              | Passwort des Benutzers                                                                |
-
-Port und TLS-Einstellungen des Client Socket verwaltet der Splitter: Er setzt sie beim Übernehmen passend zum Protokoll und sperrt sie in der Konfiguration des Client Socket. Ein abweichender Port (z. B. 8080 für HTTP) wird im Splitter eingetragen.  
-Bei HTTP bzw. HTTPS läuft RCP+ über den Webserver des Geräts (RCP+ Tunnel, z. B. wenn der RCP+ Port 1756 am Gerät abgeschaltet oder durch eine Firewall gesperrt ist). Ereignisse des Geräts werden dabei wie gewohnt empfangen.
+```php
+IPS_SetProperty(12345, 'Transport', 2); // HTTPS
+IPS_ApplyChanges(12345);
+```
 
 > [!NOTE]
 > Die Geräte nutzen Zertifikate der „Bosch ST Root CA“, die in keinem öffentlichen Zertifikatsspeicher enthalten ist. Daher ist „Zertifikat prüfen“ standardmäßig deaktiviert. Der Aufbau einer HTTPS-Verbindung kann bei manchen Geräten mehrere Sekunden dauern.
 
-Beispiel: Umstellen auf HTTPS per Skript:
+## 5. Statusvariablen
 
-```php
-IPS_SetProperty(12345, 'Transport', 2);
-IPS_ApplyChanges(12345);
-```
+Die Statusvariablen werden automatisch angelegt. `n` steht für die Nummer des Eingangs, Sensors bzw. der Schnittstelle. Neue Variablen erhalten den genannten Namen, vorhandene behalten ihren Namen.
 
+| Ident | Name | Typ | Beschreibung |
+| :---- | :--- | :-- | :----------- |
+| Firmware | Firmware | string | Firmware des Geräts |
+| Modul | Steckplatz | integer | Nur bei Geräten in einem Rahmen: Nummer des Steckplatzes |
 
-## 5. Statusvariablen und Profile
+## 6. Visualisierung
 
-Folgende Statusvariablen werden automatisch angelegt.  
-**Statusvariablen allgemein:**  
+### Kachel Visualisierung
 
-| Name  |  Typ  | Ident | Beschreibung |
-| :---: | :---: | :---: | :----------: |
+Die Instanz wird als Liste ihrer Statusvariablen bzw. Medienobjekte dargestellt.
 
-**Profile**:
+### WebFront Visualisierung
 
-| Name  |  Typ  | verwendet von Statusvariablen |
-| :---: | :---: | :---------------------------: |
-
-
-## 6. WebFront
-
-Die direkte Darstellung im WebFront ist möglich, es wird aber empfohlen mit Links zu arbeiten.  
-![WebFront Beispiel](imgs/wf1.png)  
-
+Die Statusvariablen werden direkt angezeigt; es wird empfohlen, mit Links zu arbeiten.
 
 ## 7. PHP-Befehlsreferenz
 
-Für alle Befehle gilt:  
-Tritt ein Fehler auf, wird eine Warnung erzeugt.  
-Dies gilt auch wenn ein übergebender Wert für einen Parameter nicht gültig ist, oder außerhalb seines zulässigen Bereiches liegt.  
+Alle Befehle liefern `true` bei Erfolg. Bei einem Fehler erzeugen sie eine Warnung mit der Ursache und liefern `false`; das gilt auch für ungültige Werte von Parametern.
 
 ```php
-string BVIP_RequestState(int $InstanzID, string $Ident)
+bool BVIP_RefreshCapability(integer $InstanzID);
+```
+
+Liest Firmware, Steckplatz und Fähigkeiten des Geräts neu ein (geschieht automatisch bei jeder Verbindung).
+
+```php
+BVIP_RefreshCapability(12345);
 ```
 
 ---
 
+## 8. Aktionen
 
-## 8. Anhang
+**Grundsätzlich können alle bedienbaren Statusvariablen als Ziel einer [`Aktion`](https://www.symcon.de/service/dokumentation/konzepte/automationen/ablaufplaene/aktionen/) mit `Auf Wert schalten` angesteuert werden, so dass hier keine speziellen Aktionen benutzt werden müssen.**
 
-**Changelog:**  
+Diese Instanz hat keine bedienbaren Statusvariablen.
 
-Version 3.0:  
- - Release für IPS 5.1 und den Module-Store  
- 
-Version 2.0:  
- - Komplett überarbeitete Version für IPS 4.3 und höher  
+## 9. Anhang
 
-Version 1.0:  
- - Erstes offizielles Release  
+### 1. Changelog
 
-## 9. Lizenz
+Siehe [Changelog der Library](../README.md#2-changelog).
 
-  IPS-Modul:  
-  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
+### 2. Spenden
+
+Schenkungen als Unterstützung für den Autor werden hier akzeptiert:  
+
+[![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](https://paypal.me/Nall4chan)  
+
+## 10. Lizenz
+
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

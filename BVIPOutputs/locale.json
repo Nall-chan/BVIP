@@ -29,7 +29,20 @@
             "Adress format error": "Adressformat Fehler",
             "Video line": "Videokanal",
             "none": "keine",
-            "Rename variables automatically": "Variablen automatisch umbenennen"
+            "Rename variables automatically": "Variablen automatisch umbenennen",
+            "Invalid Ident": "Ungültiger Ident",
+            "Instance has no active parent.": "Die Instanz hat keine aktive übergeordnete Instanz.",
+            "The selected video line does not exist on this device.": "Den gewählten Videokanal gibt es an diesem Gerät nicht.",
+            "Relay %d": "Relais %d",
+            "Switch relay": "Relais schalten",
+            "Read name of video line": "Name des Videokanals lesen",
+            "Write name of video line": "Name des Videokanals schreiben",
+            "Read number": "Anzahl lesen",
+            "Read state": "Zustand lesen",
+            "Read name": "Name lesen",
+            "Write name": "Name schreiben",
+            "invalid ClientId2": "ungültige ClientId2",
+            "invalid ClientId": "ungültige ClientId"
         }
     }
 }

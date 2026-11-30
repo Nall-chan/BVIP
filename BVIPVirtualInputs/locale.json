@@ -28,7 +28,24 @@
             "Command specific error": "Kommando spezifischer Fehler",
             "Adress format error": "Adressformat Fehler",
             "Video line": "Videokanal",
-            "none": "keine"
+            "none": "keine",
+            "The text of a virtual input must not be longer than 32 characters.": "Der Text eines virtuellen Eingangs darf höchstens 32 Zeichen lang sein.",
+            "Device firmware must be 5.0 or higher.": "Die Firmware des Geräts muss 5.0 oder höher sein.",
+            "Virtual input %d": "Virtueller Eingang %d",
+            "Invalid Ident": "Ungültiger Ident",
+            "Instance has no active parent.": "Die Instanz hat keine aktive übergeordnete Instanz.",
+            "The selected video line does not exist on this device.": "Den gewählten Videokanal gibt es an diesem Gerät nicht.",
+            "Switch virtual input": "Virtuellen Eingang schalten",
+            "Write text of virtual input": "Text des virtuellen Eingangs schreiben",
+            "Read state": "Zustand lesen",
+            "Read name of video line": "Name des Videokanals lesen",
+            "Write name of video line": "Name des Videokanals schreiben",
+            "Read number": "Anzahl lesen",
+            "Read name": "Name lesen",
+            "Write name": "Name schreiben",
+            "Request State": "Zustand lesen",
+            "invalid ClientId2": "ungültige ClientId2",
+            "invalid ClientId": "ungültige ClientId"
         }
     }
 }

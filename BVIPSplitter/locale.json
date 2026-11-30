@@ -37,7 +37,23 @@
             "invalid session id": "ungültige Session ID",
             "try later": "später versuchen",
             "Command specific error": "Kommando spezifischer Fehler",
-            "Adress format error": "Adressformat Fehler"
+            "Adress format error": "Adressformat Fehler",
+            "Invalid Ident": "Ungültiger Ident",
+            "Instance has no active parent.": "Die Instanz hat keine aktive übergeordnete Instanz.",
+            "none": "keine",
+            "KeepAlive failed": "Erneuern der Anmeldung fehlgeschlagen",
+            "Firmware": "Firmware",
+            "Module slot": "Steckplatz",
+            "Video line": "Videokanal",
+            "The selected video line does not exist on this device.": "Den gewählten Videokanal gibt es an diesem Gerät nicht.",
+            "Read name of video line": "Name des Videokanals lesen",
+            "Write name of video line": "Name des Videokanals schreiben",
+            "Read number": "Anzahl lesen",
+            "Read state": "Zustand lesen",
+            "Read name": "Name lesen",
+            "Write name": "Name schreiben",
+            "invalid ClientId2": "ungültige ClientId2",
+            "invalid ClientId": "ungültige ClientId"
         }
     }
 }

@@ -1,11 +1,12 @@
-[![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
-[![Version](https://img.shields.io/badge/Modul%20Version-3.00-blue.svg)]()
+[![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
+[![Version](https://img.shields.io/badge/Modul%20Version-3.10-blue.svg)]()
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
-[![Version](https://img.shields.io/badge/Symcon%20Version-5.1%20%3E-green.svg)](https://www.symcon.de/forum/threads/30857-IP-Symcon-5-1-%28Stable%29-Changelog)
+[![Version](https://img.shields.io/badge/Symcon%20Version-9.0%20%3E-green.svg)](https://www.symcon.de/de/service/dokumentation/)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
 
 # BVIP SerialPort <!-- omit in toc -->
-**todo**  
+
+Serielle Schnittstelle des Geräts als I/O für andere Instanzen.
 
 ## Dokumentation <!-- omit in toc -->
 
@@ -13,88 +14,90 @@
 
 - [1. Funktionsumfang](#1-funktionsumfang)
 - [2. Voraussetzungen](#2-voraussetzungen)
-- [3. Installation](#3-installation)
-- [4. Einrichten der Instanzen in IP-Symcon](#4-einrichten-der-instanzen-in-ip-symcon)
-- [5. Statusvariablen und Profile](#5-statusvariablen-und-profile)
-- [6. WebFront](#6-webfront)
+- [3. Software-Installation](#3-software-installation)
+- [4. Einrichten der Instanzen in Symcon](#4-einrichten-der-instanzen-in-symcon)
+- [5. Statusvariablen](#5-statusvariablen)
+- [6. Visualisierung](#6-visualisierung)
+  - [Kachel Visualisierung](#kachel-visualisierung)
+  - [WebFront Visualisierung](#webfront-visualisierung)
 - [7. PHP-Befehlsreferenz](#7-php-befehlsreferenz)
-- [8. Anhang](#8-anhang)
-- [9. Lizenz](#9-lizenz)
+- [8. Aktionen](#8-aktionen)
+- [9. Anhang](#9-anhang)
+  - [1. Changelog](#1-changelog)
+  - [2. Spenden](#2-spenden)
+- [10. Lizenz](#10-lizenz)
 
 ## 1. Funktionsumfang
 
+- Stellt eine serielle Schnittstelle des Geräts (transparente Daten) als I/O bereit, z. B. für Module, die einen Serial Port erwarten.
 
 ## 2. Voraussetzungen
 
- - IPS 5.1 oder höher
+- Symcon 9.0 oder höher
+- Bosch Video IP Gerät (Kamera, Encoder, Decoder, VRM) mit RCP+
 
-## 3. Installation
+## 3. Software-Installation
 
-**IPS 5.1:**  
-   Bei privater Nutzung:
-     Über den 'Module-Store' in IPS.  
-   **Bei kommerzieller Nutzung (z.B. als Errichter oder Integrator) wenden Sie sich bitte an den Autor.**  
+Die Library „BOSCH Video Library“ wird über den Module Store installiert.  
+**Bei kommerzieller Nutzung (z.B. als Errichter oder Integrator) wenden Sie sich bitte an den Autor.**
 
-## 4. Einrichten der Instanzen in IP-Symcon
+## 4. Einrichten der Instanzen in Symcon
 
-Eine einfache Einrichtung ist über den Konfigurator [BVIP Konfigurator](../../BVIPConfigurator/readme.md) möglich.  
-Bei der manuellen Einrichtung ist die Instanz im Dialog 'Instanz hinzufügen' unter dem Hersteller 'BOSCH' zu finden.  
-![Instanz hinzufügen](imgs/add.png)  
+Die Instanz wird am einfachsten über den [BVIP Konfigurator](../BVIPConfigurator/README.md) angelegt. Bei der manuellen Einrichtung ist sie im Dialog „Instanz hinzufügen“ unter dem Hersteller „BOSCH“ zu finden und wird mit einem [BVIP Splitter](../BVIPSplitter/README.md) verbunden.
 
-**Konfigurationsseite:**  
-![Instanz hinzufügen](imgs/conf.png)  
+| Eigenschaft | Name | Typ | Standardwert | Beschreibung |
+| :---------- | :--- | :-- | :----------- | :----------- |
+| Port | Number | integer | 1 | Nummer der seriellen Schnittstelle (COM1 …) |
+| Baudrate | Speed | integer | 9600 | 300, 600, 1200, 2400, 4800, 9600 oder 19200 |
+| Datenbits | Bits | integer | 8 | 7 oder 8 |
+| Stoppbits | StopBits | integer | 1 | 1 oder 2 |
+| Parität | Par | integer | 0 | `0` = keine, `1` = gerade, `2` = ungerade |
+| Modus | Mode | integer | 1 | `1` = RS232, `2` = RS422/RS485 |
+| Duplex | HalfDuplex | integer | 0 | `0` = voll, `2` = halb |
 
-| Name  | Eigenschaft |  Typ  | Standardwert | Funktion |
-| :---: | :---------: | :---: | :----------: | :------: |
+Beispiel für das Ändern einer Eigenschaft per Skript:
 
+```php
+IPS_SetProperty(12345, 'Number', 1);
+IPS_ApplyChanges(12345);
+```
 
-## 5. Statusvariablen und Profile
+## 5. Statusvariablen
 
-Folgende Statusvariablen werden automatisch angelegt.  
-**Statusvariablen allgemein:**  
+Die Instanz legt keine Statusvariablen an.
 
-| Name  |  Typ  | Ident | Beschreibung |
-| :---: | :---: | :---: | :----------: |
+## 6. Visualisierung
 
-**Profile**:
+### Kachel Visualisierung
 
-| Name  |  Typ  | verwendet von Statusvariablen |
-| :---: | :---: | :---------------------------: |
+Die Instanz hat keine eigene Darstellung.
 
+### WebFront Visualisierung
 
-## 6. WebFront
-
-Die direkte Darstellung im WebFront ist möglich, es wird aber empfohlen mit Links zu arbeiten.  
-![WebFront Beispiel](imgs/wf1.png)  
-
+Die Instanz hat keine eigene Darstellung.
 
 ## 7. PHP-Befehlsreferenz
 
-Für alle Befehle gilt:  
-Tritt ein Fehler auf, wird eine Warnung erzeugt.  
-Dies gilt auch wenn ein übergebender Wert für einen Parameter nicht gültig ist, oder außerhalb seines zulässigen Bereiches liegt.  
+Die Instanz hat keine eigenen Befehle.
 
-```php
-string BVIP_RequestState(int $InstanzID, string $Ident)
-```
+## 8. Aktionen
 
----
+**Grundsätzlich können alle bedienbaren Statusvariablen als Ziel einer [`Aktion`](https://www.symcon.de/service/dokumentation/konzepte/automationen/ablaufplaene/aktionen/) mit `Auf Wert schalten` angesteuert werden, so dass hier keine speziellen Aktionen benutzt werden müssen.**
 
+Diese Instanz hat keine bedienbaren Statusvariablen.
 
-## 8. Anhang
+## 9. Anhang
 
-**Changelog:**  
+### 1. Changelog
 
-Version 3.0:  
- - Release für IPS 5.1 und den Module-Store  
- 
-Version 2.0:  
- - Komplett überarbeitete Version für IPS 4.3 und höher  
+Siehe [Changelog der Library](../README.md#2-changelog).
 
-Version 1.0:  
- - Erstes offizielles Release  
+### 2. Spenden
 
-## 9. Lizenz
+Schenkungen als Unterstützung für den Autor werden hier akzeptiert:  
 
-  IPS-Modul:  
-  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
+[![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](https://paypal.me/Nall4chan)  
+
+## 10. Lizenz
+
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

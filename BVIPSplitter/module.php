@@ -2,8 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../libs/BVIPTraits.php';  // diverse Klassen
-eval('namespace BVIPSplitter {?>' . file_get_contents(__DIR__ . '/../libs/helper/AttributeArrayHelper.php') . '}');
+require_once __DIR__ . '/../libs/BVIPLibrary.php';
 
 /*
  * @addtogroup bvip
@@ -12,52 +11,43 @@ eval('namespace BVIPSplitter {?>' . file_get_contents(__DIR__ . '/../libs/helper
  * @package       BVIP
  * @file          module.php
  * @author        Michael Tröger <nall4chan@gmail.com>
- * @copyright     2020 Michael Tröger
+ * @copyright     2026 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
- * @version       3.1
+ * @version       3.10
  *
  */
 
 /**
- * BVIPSplitter Klasse für die Kommunikation mit dem BVIP Device.
- * Erweitert IPSModule.
+ * BVIPSplitter: Verbindung zum BVIP-Gerät per RCP+ (TCP-Port 1756 oder Tunnel über HTTP/HTTPS).
  *
- * @author        Michael Tröger <nall4chan@gmail.com>
- * @copyright     2020 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
- *
- * @version       3.1
- *
- * @example <b>Ohne</b>
- *
- * @property array $ReplyRCPData Enthält die versendeten Befehle und speichert die Antworten.
- * @property string $Buffer EmpfangsBuffer
- * @property string $Host Adresse des BVIP (aus IO-Parent ausgelesen)
- * @property int $ParentID Die InstanzeID des IO-Parent
- * @property int $FrameID
- * @property string $ClientID
- * @property string $SessionID
+ * @property string $ReplyRCPData Gesendete Anfragen (FrameID => Antwort als JSON oder null), serialisiertes Array.
+ * @property string $Buffer       Empfangsbuffer (hex-kodiert).
+ * @property string $Host         Adresse des Geräts (aus dem Client Socket gelesen).
+ * @property int    $ParentID     InstanzID des Client Socket.
+ * @property int    $FrameID      Laufende Nummer der Anfragen.
+ * @property string $ClientID     ClientID der RCP+ Sitzung (hex-kodiert).
+ * @property string $SessionID    SessionID der RCP+ Sitzung (hex-kodiert).
  */
-class BVIPSplitter extends IPSModule
+class BVIPSplitter extends IPSModuleStrict
 {
-    use \bvip\VariableHelper,
-        \bvip\DebugHelper,
-        \bvip\BufferHelper,
-        \bvip\InstanceStatus,
-        \bvip\Semaphore,
-        \bvip\UTF8Coder,
-        \BVIPSplitter\AttributeArrayHelper {
-            \bvip\InstanceStatus::MessageSink as IOMessageSink; // MessageSink gibt es sowohl hier in der Klasse, als auch im Trait InstanceStatus. Hier wird für die Methode im Trait ein Alias benannt.
-            \bvip\InstanceStatus::RegisterParent as IORegisterParent;
-            \bvip\InstanceStatus::RequestAction as IORequestAction;
+    use \BVIP\DebugHelper,
+        \BVIP\BufferHelper,
+        \BVIP\VariableHelper,
+        \BVIP\Semaphore,
+        \BVIP\AttributeArrayHelper,
+        \BVIP\InstanceStatus {
+            \BVIP\InstanceStatus::MessageSink as IOMessageSink;
+            \BVIP\InstanceStatus::RegisterParent as IORegisterParent;
+            \BVIP\InstanceStatus::RequestAction as IORequestAction;
         }
-    /** Übertragungsweg: RCP+ direkt über TCP-Port 1756 */
+
+    /** Protokoll: RCP+ direkt über TCP-Port 1756 */
     public const TransportRCP = 0;
-    /** Übertragungsweg: RCP+ über den HTTP-Tunnel (Webserver des Geräts) */
+    /** Protokoll: RCP+ über den HTTP-Tunnel (Webserver des Geräts) */
     public const TransportHTTP = 1;
-    /** Übertragungsweg: RCP+ über den HTTP-Tunnel mit TLS */
+    /** Protokoll: RCP+ über den HTTP-Tunnel mit TLS */
     public const TransportHTTPS = 2;
-    /** Standardport je Übertragungsweg */
+    /** Standardport je Protokoll */
     public const DefaultPorts = [
         self::TransportRCP   => 1756,
         self::TransportHTTP  => 80,
@@ -66,70 +56,71 @@ class BVIPSplitter extends IPSModule
     /** Anforderung, mit der der Webserver die Verbindung an den RCP+ Server übergibt (RCP Plus Reference, Kap. 1.4) */
     public const TunnelRequest = "GET /rcp_tunnel HTTP/1.0\r\n\r\n";
 
-    const RCPTags = [
+    /** Eigenschaften */
+    private const PropertyTransport = 'Transport';
+    private const PropertyPort = 'Port';
+    private const PropertyVerifyCertificate = 'VerifyCertificate';
+    /** Timer */
+    private const TimerKeepAlive = 'KeepAlive';
+    /** Attribute */
+    private const AttributeCapability = 'Capas';
+    private const AttributeFirmware = 'Firmware';
+    /** Statusvariablen */
+    private const VariableFirmware = 'Firmware';
+    private const VariableModule = 'Modul';
+    /** Semaphore der Sendewarteschlange */
+    private const LockReply = 'ReplyRCPData';
+
+    /** Meldungen, die der Splitter beim Gerät abonniert */
+    private const RCPTags = [
         RCPTag::TAG_CLIENT_TIMEOUT_WARNING,
         RCPTag::TAG_CLIENT_UNREGISTER,
         RCPTag::TAG_CLIENT_REGISTRATION,
-        RCPTag::TAG_VIPROC_ALARM, // OK
-        RCPTag::TAG_VIDEO_ALARM_STATE, // OK
-        RCPTag::TAG_INPUT_PIN_STATE, // OK
-        RCPTag::TAG_MOTION_ALARM_STATE, // OK
-        RCPTag::TAG_RELAY_OUTPUT_STATE, // OK
-        RCPTag::TAG_VIRTUAL_ALARM_STATE, // OK
+        RCPTag::TAG_VIPROC_ALARM,
+        RCPTag::TAG_VIDEO_ALARM_STATE,
+        RCPTag::TAG_INPUT_PIN_STATE,
+        RCPTag::TAG_MOTION_ALARM_STATE,
+        RCPTag::TAG_RELAY_OUTPUT_STATE,
+        RCPTag::TAG_VIRTUAL_ALARM_STATE,
         RCPTag::TAG_MANIPULATION_ALARM_STATE,
-        RCPTag::TAG_TRANSFER_TRANSPARENT_DATA, // OK
+        RCPTag::TAG_TRANSFER_TRANSPARENT_DATA,
         RCPTag::TAG_ETH_LINK_STATUS,
     ];
 
     /**
      * Interne Funktion des SDK.
      */
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
-        $this->RequireParent('{3CFF0FD9-E306-41DB-9B5A-9D06D38576C3}');
-        $this->RegisterPropertyString('User', 'service');
-        $this->RegisterPropertyString('Password', '');
-        $this->RegisterPropertyInteger('Transport', self::TransportRCP);
-        $this->RegisterPropertyInteger('Port', 0);
-        $this->RegisterPropertyBoolean('VerifyCertificate', false);
-        $this->RegisterTimer('KeepAlive', 0, 'BVIP_KeepAlive($_IPS["TARGET"]);');
-        $this->ReplyRCPData = [];
-        $this->Buffer = '';
-        $this->Host = '';
+        $this->RegisterPropertyString(BVIPProperty::User, 'service');
+        $this->RegisterPropertyString(BVIPProperty::Password, '');
+        $this->RegisterPropertyInteger(self::PropertyTransport, self::TransportRCP);
+        $this->RegisterPropertyInteger(self::PropertyPort, 0);
+        $this->RegisterPropertyBoolean(self::PropertyVerifyCertificate, false);
+        $this->RegisterTimer(self::TimerKeepAlive, 0, 'IPS_RequestAction($_IPS["TARGET"], "' . self::TimerKeepAlive . '", 0);');
+        $this->RegisterAttributeArray(self::AttributeCapability, BVIPCapability::Empty);
+        $this->RegisterAttributeString(self::AttributeFirmware, '');
+        $this->InitBuffers();
         $this->ParentID = 0;
-        $this->FrameID = 0;
-        $Capabilities = ['Video' => ['Encoder' => [], 'Decoder' => [], 'Transcoder' => []], 'SerialPorts' => 0, 'IO' => ['Input' => 0, 'Output' => 0, 'Virtual' => 0]];
-        $this->RegisterAttributeArray('Capas', $Capabilities);
-        $this->RegisterAttributeString('Firmware', '');
-        $this->ClientID = random_bytes(2);
-        $this->SessionID = random_bytes(4);
     }
 
     /**
      * Interne Funktion des SDK.
      */
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         $this->RegisterMessage(0, IPS_KERNELSTARTED);
         $this->RegisterMessage($this->InstanceID, FM_CONNECT);
         $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
-        $this->ReplyRCPData = [];
-        $this->Buffer = '';
-        $this->Host = '';
-        $this->ParentID = 0;
-
+        // ParentID wird hier bewusst nicht zurückgesetzt: RegisterParent meldet sich damit beim bisherigen Parent ab.
+        $this->InitBuffers();
         parent::ApplyChanges();
 
-        // Wenn Kernel nicht bereit, dann warten... KR_READY kommt ja gleich
         if (IPS_GetKernelRunlevel() != KR_READY) {
             return;
         }
-
-        // Config prüfen
         $this->RegisterParent();
-
-        // Wenn Parent aktiv, dann Anmeldung an der Hardware bzw. Datenabgleich starten
         if ($this->ParentID > 0) {
             // GetConfigurationForParent sperrt die Werte nur in der Konsole, gesetzt werden sie hier (wie im Kodi-Splitter).
             $this->WriteParentConfig();
@@ -140,34 +131,38 @@ class BVIPSplitter extends IPSModule
     /**
      * Interne Funktion des SDK.
      */
-    public function MessageSink($TimeStamp, $SenderID, $Message, $Data)
+    public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
         $this->IOMessageSink($TimeStamp, $SenderID, $Message, $Data);
-
-        switch ($Message) {
-            case IPS_KERNELSTARTED:
-                $this->KernelReady();
-                break;
+        if ($Message == IPS_KERNELSTARTED) {
+            $this->RegisterParent();
         }
-    }
-
-    public function RequestAction($Ident, $Value)
-    {
-        if ($this->IORequestAction($Ident, $Value)) {
-            return true;
-        }
-        if ($Ident == 'FormTransport') {
-            // Zertifikatsprüfung ist nur bei HTTPS sinnvoll
-            $this->UpdateFormField('VerifyCertificate', 'visible', (int) $Value == self::TransportHTTPS);
-            return true;
-        }
-        return false;
     }
 
     /**
      * Interne Funktion des SDK.
      */
-    public function GetConfigurationForm()
+    public function RequestAction(string $Ident, mixed $Value): void
+    {
+        if ($this->IORequestAction($Ident, $Value)) {
+            return;
+        }
+        switch ($Ident) {
+            case 'FormTransport':
+                // Zertifikatsprüfung ist nur bei HTTPS sinnvoll
+                $this->UpdateFormField(self::PropertyVerifyCertificate, 'visible', (int) $Value == self::TransportHTTPS);
+                return;
+            case self::TimerKeepAlive:
+                $this->KeepAlive();
+                return;
+        }
+        echo $this->Translate('Invalid Ident') . PHP_EOL;
+    }
+
+    /**
+     * Interne Funktion des SDK.
+     */
+    public function GetConfigurationForm(): string
     {
         $Form = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
         $IOId = IPS_GetInstance($this->InstanceID)['ConnectionID'];
@@ -175,20 +170,28 @@ class BVIPSplitter extends IPSModule
         $Form['elements'][0]['items'][0]['objectID'] = $IOId;
         $Form['elements'][0]['items'][0]['enabled'] = ($IOId > 0);
         // Zweite Zeile: Zertifikat prüfen nur bei HTTPS
-        $Form['elements'][1]['items'][2]['visible'] = ($this->ReadPropertyInteger('Transport') == self::TransportHTTPS);
+        $Form['elements'][1]['items'][2]['visible'] = ($this->ReadPropertyInteger(self::PropertyTransport) == self::TransportHTTPS);
         return json_encode($Form);
+    }
+
+    /**
+     * Kompatible Parents für die Konsole: ein eigener Client Socket.
+     */
+    public function GetCompatibleParents(): string
+    {
+        return json_encode(['type' => 'require', 'moduleIDs' => [BVIPGUID::ClientSocket]]);
     }
 
     /**
      * Interne Funktion des SDK.
      */
-    public function GetConfigurationForParent()
+    public function GetConfigurationForParent(): string
     {
-        $Transport = $this->ReadPropertyInteger('Transport');
+        $Transport = $this->ReadPropertyInteger(self::PropertyTransport);
         if (!array_key_exists($Transport, self::DefaultPorts)) {
             $Transport = self::TransportRCP;
         }
-        $Port = $this->ReadPropertyInteger('Port');
+        $Port = $this->ReadPropertyInteger(self::PropertyPort);
         if (($Port < 1) || ($Port > 65535)) {
             $Port = self::DefaultPorts[$Transport];
         }
@@ -200,359 +203,274 @@ class BVIPSplitter extends IPSModule
         if ($UseSSL) {
             // Bosch-Geräte nutzen Zertifikate der 'Bosch ST Root CA', die in keinem öffentlichen Zertifikatsspeicher liegt.
             // Daher ist die Prüfung standardmäßig aus und kann vom Nutzer aktiviert werden.
-            $Verify = $this->ReadPropertyBoolean('VerifyCertificate');
+            $Verify = $this->ReadPropertyBoolean(self::PropertyVerifyCertificate);
             $Config['VerifyPeer'] = $Verify;
             $Config['VerifyHost'] = $Verify;
         }
         return json_encode($Config);
     }
 
-    public function RefreshCapability()
+    /**
+     * Liest Firmware, Modul-Slot und Fähigkeiten des Geräts neu ein (Instanz-Funktion BVIP_RefreshCapability).
+     */
+    public function RefreshCapability(): bool
     {
         if (!$this->HasActiveParent()) {
+            echo $this->Translate('Instance has no active parent.') . PHP_EOL;
             return false;
         }
-        $this->GetFirmware();
-        $this->GetModulSlot();
-        $this->GetCapability();
+        $Result = $this->ReadDeviceFirmware();
+        $this->ReadModuleSlot();
+        return $this->ReadDeviceCapability() && $Result;
     }
 
-    public function KeepAlive()
+    /**
+     * Interne Funktion des SDK. Nimmt Anfragen der Kinder entgegen.
+     *
+     * @param string $JSONString RCPData als JSON oder eine Methodenanfrage {"Method": "..."}.
+     *
+     * @return string Antwort als JSON, leer bei Fehler.
+     */
+    public function ForwardData(string $JSONString): string
     {
-        $this->SetTimerInterval('KeepAlive', 0);
+        $Data = json_decode($JSONString, true);
+        if (is_array($Data) && array_key_exists('Method', $Data)) {
+            // Nur freigegebene Methoden ausführen
+            switch ($Data['Method']) {
+                case BVIPSplitterMethod::ReadFirmware:
+                    return json_encode($this->ReadAttributeString(self::AttributeFirmware));
+                case BVIPSplitterMethod::ReadCapability:
+                    return json_encode($this->ReadAttributeArray(self::AttributeCapability));
+            }
+            $this->SendDebug('ForwardData', 'Method not allowed: ' . (string) $Data['Method'], 0);
+            return '';
+        }
+        $RCPData = new RCPData();
+        if (!$RCPData->FromJSONString($JSONString)) {
+            return '';
+        }
+        return $this->Send($RCPData)->ToJSONString(BVIPGUID::ToDevice);
+    }
+
+    /**
+     * Interne Funktion des SDK. Empfängt den Datenstrom vom Client Socket.
+     */
+    public function ReceiveData(string $JSONString): string
+    {
+        $Data = json_decode($JSONString, true);
+        $Stream = hex2bin($this->Buffer) . hex2bin((string) $Data['Buffer']);
+        while (strlen($Stream) > 0) {
+            if ($Stream[0] != chr(0x03)) { // kein Anfang eines RCP-Pakets: verwerfen
+                $Stream = '';
+                break;
+            }
+            if (strlen($Stream) < 4) {
+                break;
+            }
+            $Len = (ord($Stream[2]) << 8) | ord($Stream[3]);
+            if (strlen($Stream) < $Len) {
+                break;
+            }
+            $Packet = substr($Stream, 4, $Len - 4);
+            $Stream = (string) substr($Stream, $Len);
+            $this->ProcessPacket($Packet);
+        }
+        $this->Buffer = bin2hex($Stream);
+        return '';
+    }
+
+    /**
+     * Wird ausgeführt, wenn sich der Status des Client Socket ändert.
+     */
+    protected function IOChangeState(int $State): void
+    {
+        if (($State == IS_ACTIVE) && $this->HasActiveParent()) {
+            $this->SetStatus(IS_INACTIVE);
+            $this->FrameID = 0;
+            $this->ClientID = bin2hex(random_bytes(2));
+            $this->SessionID = bin2hex(random_bytes(4));
+            $this->Buffer = '';
+            if ($this->ReadPropertyInteger(self::PropertyTransport) != self::TransportRCP) {
+                $this->OpenTunnel();
+            }
+            if ($this->StartConnect() !== true) {
+                $this->SetStatus(IS_EBASE + 2);
+                echo $this->Translate('Could not login.') . PHP_EOL;
+                return;
+            }
+            $this->ReadDeviceFirmware();
+            $this->ReadModuleSlot();
+            $this->ReadDeviceCapability();
+            $this->SetStatus(IS_ACTIVE);
+            return;
+        }
+        $this->SetStatus(IS_INACTIVE);
+    }
+
+    protected function RegisterParent(): int
+    {
+        $IOId = $this->IORegisterParent();
+        $this->Host = ($IOId > 0) ? (string) IPS_GetProperty($IOId, 'Host') : '';
+        $this->SetSummary(($this->Host == '') ? $this->Translate('none') : $this->Host);
+        return $IOId;
+    }
+
+    private function InitBuffers(): void
+    {
+        $this->ReplyRCPData = serialize([]);
+        $this->Buffer = '';
+        $this->Host = '';
+        $this->FrameID = 0;
+        $this->ClientID = '0000';
+        $this->SessionID = '00000000';
+    }
+
+    /**
+     * Verarbeitet ein vollständiges RCP-Paket vom Gerät.
+     */
+    private function ProcessPacket(string $Packet): void
+    {
+        $RCPFrame = new RCPFrame($Packet);
+        $this->SendDebug('Receive', $RCPFrame, 0);
+        $RCPData = new RCPData();
+        $RCPData->FromRCPFrame($RCPFrame);
+        $this->SendDebug(RCPAction::ToString($RCPFrame->Action), $RCPData, 0);
+        switch ($RCPFrame->Action) {
+            case RCPAction::RCP_Message:
+                if ($RCPFrame->Tag == RCPTag::TAG_CLIENT_TIMEOUT_WARNING) {
+                    // Registrierung läuft ab: entkoppelt im Timer erneuern
+                    $this->SetTimerInterval(self::TimerKeepAlive, 2);
+                    break;
+                }
+                $this->SendDataToChildren($RCPData->ToJSONString(BVIPGUID::ToDevice));
+                break;
+            case RCPAction::RCP_Error:
+            case RCPAction::RCP_Reply:
+                $this->SendQueueUpdate((int) $RCPFrame->Reserved, $RCPData);
+                break;
+        }
+    }
+
+    /**
+     * Erneuert die Registrierung beim Gerät.
+     */
+    private function KeepAlive(): void
+    {
+        $this->SetTimerInterval(self::TimerKeepAlive, 0);
         $RCPData = new RCPData();
         $RCPData->Tag = RCPTag::TAG_CLIENT_REGISTRATION;
         $RCPData->DataType = RCPDataType::RCP_P_OCTET;
         $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-        $RCPData->Num = 0;
-        $RCPReplyData = $this->Send($RCPData);
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_NO_ERROR) {
-            trigger_error($this->InstanceID . ':' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-        }
-    }
-
-    //################# DATAPOINTS DEVICE
-
-    /**
-     * Interne Funktion des SDK. Nimmt Daten von Children entgegen und sendet Diese weiter.
-     *
-     * @param string $JSONString Ein RCPData-Objekt welches als JSONString kodiert ist.
-     * @result RCPData|bool
-     */
-    public function ForwardData($JSONString)
-    {
-        $RCPData = new RCPData();
-        $isRCPData = $RCPData->FromJSONString($JSONString);
-        if ($isRCPData === true) {
-            $this->DecodeUTF8($RCPData);
-            $ret = $this->Send($RCPData);
-            if (!is_null($ret)) {
-                // Rückgabewerte müssen gültiges UTF-8 sein, binäre Payloads (z. B. BICOM) daher kodieren
-                $this->EncodeUTF8($ret);
-                return serialize($ret);
-            }
-
-            return false;
-        } else {
-            return serialize($this->{$isRCPData}());
-        }
-        return false;
-    }
-
-    //################# DATAPOINTS PARENT
-
-    /**
-     * Empfängt Daten vom Parent.
-     *
-     * @param string $JSONString Das empfangene JSON-kodierte Objekt vom Parent.
-     * @result bool True wenn Daten verarbeitet wurden, sonst false.
-     */
-    public function ReceiveData($JSONString)
-    {
-        $data = json_decode($JSONString);
-
-        // Datenstrom zusammenfügen
-        $Head = $this->Buffer;
-        $Data = utf8_decode($data->Buffer);
-        if (($Head == '') && ($Data[0] != chr(0x03))) { // Müll
-            return;
-        }
-        $Data = $Head . $Data;
-        while (true) {
-            if ($Data[0] != chr(0x03)) { // Müll
-                $this->Buffer = '';
-
-                return;
-            }
-
-            $len = (ord($Data[2]) << 8) | (ord($Data[3]));
-            if (strlen($Data) < $len) {
-                $this->Buffer = $Data;
-
-                return;
-            }
-
-            // Stream in einzelne Pakete schneiden
-            $Packet = substr($Data, 4, $len - 4);
-            // Rest vom Stream wieder in den EmpfangsBuffer schieben
-            $Data = substr($Data, $len);
-
-            // Paket verarbeiten
-            $RCPFrame = new RCPFrame($Packet);
-            $this->SendDebug('Receive', $RCPFrame, 0);
-            $RCPData = new RCPData();
-            $RCPData->FromRCPFrame($RCPFrame);
-            $this->SendDebug(RCPAction::ToString($RCPFrame->Action), $RCPData, 0);
-
-            switch ($RCPFrame->Action) {
-                case RCPAction::RCP_Message:
-                    if ($RCPFrame->Tag == RCPTag::TAG_CLIENT_TIMEOUT_WARNING) {
-                        $this->SetTimerInterval('KeepAlive', 2);
-                        break;
-                    }
-                    $this->SendDataToDevice($RCPData);
-                    break;
-                case RCPAction::RCP_Error:
-                case RCPAction::RCP_Reply:
-                    $this->SendQueueUpdate($RCPFrame->Reserved, $RCPData);
-                    break;
-                case RCPAction::RCP_Request:
-                    // FEHLER ?!
-                    break;
-            }
-            if (strlen($Data) == 0) {
-                $this->Buffer = '';
-                break;
-            }
+        $Reply = $this->Send($RCPData);
+        if ($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) {
+            echo $this->Translate('KeepAlive failed') . ': ' . $this->Translate(RCPError::ToString($Reply->Error)) . PHP_EOL;
         }
     }
 
     /**
-     * Wird ausgeführt wenn der Kernel hochgefahren wurde.
+     * Liest die Fähigkeiten des Geräts und speichert sie im Attribut.
      */
-    protected function KernelReady()
-    {
-        $this->RegisterParent();
-    }
-
-    protected function RegisterParent()
-    {
-        $IOId = $this->IORegisterParent();
-        if ($IOId > 0) {
-            $this->Host = IPS_GetProperty($this->ParentID, 'Host');
-            $this->SetSummary(IPS_GetProperty($IOId, 'Host'));
-            return;
-        }
-        $this->Host = '';
-        $this->SetSummary(('none'));
-    }
-
-    /**
-     * Wird ausgeführt wenn sich der Status vom Parent ändert.
-     */
-    protected function IOChangeState($State)
-    {
-        if ($State == IS_ACTIVE) {
-            if ($this->HasActiveParent()) {
-                $this->SetStatus(IS_INACTIVE);
-                $this->FrameID = 0;
-                $this->ClientID = random_bytes(2);
-                $this->SessionID = random_bytes(4);
-                $this->Buffer = '';
-                if ($this->ReadPropertyInteger('Transport') != self::TransportRCP) {
-                    $this->OpenTunnel();
-                }
-                if ($this->StartConnect() !== true) {
-                    $this->SetStatus(IS_EBASE + 2);
-                    echo $this->Translate('Could not login.');
-                    $this->LogMessage($this->Translate('Could not login.'), KL_ERROR);
-                    return;
-                }
-                $this->RefreshCapability();
-                $this->SetStatus(IS_ACTIVE);
-                return;
-            }
-        }
-        $this->SetStatus(IS_INACTIVE); // Setzen wir uns auf inactive, weil wir vorher eventuell im Fehlerzustand waren.
-    }
-
-    protected function GetCapability()
+    private function ReadDeviceCapability(): bool
     {
         $RCPData = new RCPData();
         $RCPData->Tag = RCPTag::TAG_CAPABILITY_LIST;
         $RCPData->DataType = RCPDataType::RCP_P_OCTET;
         $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-        /* @var $RCPReplyData RCPData */
-        $RCPReplyData = @$this->Send($RCPData);
-        $Capabilities = ['Video' => ['Encoder' => [], 'Decoder' => [], 'Transcoder' => []], 'SerialPorts' => 0, 'IO' => ['Input' => 0, 'Output' => 0, 'Virtual' => 0]];
-        if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            $i = 0;
-            $pointer = 6;
-            $NbrOfSections = unpack('n', substr($RCPReplyData->Payload, 4, 2))[1];
-            for ($Section = 1; $Section <= $NbrOfSections; $Section++) {
-                $len = unpack('n', substr($RCPReplyData->Payload, $pointer + 2, 2))[1];
-                $SectionTyp = unpack('n', substr($RCPReplyData->Payload, $pointer, 2))[1];
-                $NbrOfSectionElements = unpack('n', substr($RCPReplyData->Payload, $pointer + 4, 2))[1];
-                $FullSectionData = substr($RCPReplyData->Payload, $pointer + 6, $len - 6);
-                switch ($SectionTyp) {
-                    case 0x0001: // Video - 10
-                        $ElementsData = str_split($FullSectionData, 10);
-                        $Video = [];
-                        for ($i = 1; $i <= $NbrOfSectionElements; $i++) {
-                            /*
-                              Type        2 Bytes
-                              Identifier  2 Bytes
-                              Compression 2 Bytes
-                              InputNo     2 Bytes
-                              Resolution  2 Bytes
-                             */
-                            $ElementData = str_split($ElementsData[$i - 1], 2);
-                            $Video[unpack('n', $ElementData[3])[1]][] = [
-                                'Compression' => unpack('n', $ElementData[2])[1],
-                                'Resolution'  => unpack('n', $ElementData[4])[1]
-                            ];
-                            $Typ = unpack('n', $ElementData[0])[1];
-                            switch ($Typ) {
-                                case 0x0001:
-                                    $Capabilities['Video']['Encoder'] = $Video;
-                                    break;
-                                case 0x0002:
-                                    $Capabilities['Video']['Decoder'] = $Video;
-                                    break;
-                                case 0x0003:
-                                    $Capabilities['Video']['Transcoder'] = $Video;
-                                    break;
-                            }
-                        }
-
-                        break;
-                    case 0x0003: // Serial - 4
-                        $Capabilities['SerialPorts'] = $NbrOfSectionElements;
-                        break;
-                    case 0x0004: // IO - 4
-                        $ElementsData = str_split($FullSectionData, 4);
-                        $IOs = [1 => 0, 2 => 0, 3 => 0];
-                        for ($i = 1; $i <= $NbrOfSectionElements; $i++) {
-                            /*
-                              Type        2 Bytes
-                              Identifier  2 Bytes
-                             */
-                            $ElementData = str_split($ElementsData[$i - 1], 2);
-                            $IOs[unpack('n', $ElementData[0])[1]]++;
-                        }
-                        $Capabilities['IO'] = ['Input' => $IOs[1], 'Output' => $IOs[2], 'Virtual' => $IOs[3]];
-                        break;
-                }
-                $pointer = $pointer + $len;
-            }
-
-            $this->LogMessage($this->Translate('Device capability read successfully'), KL_NOTIFY);
-            $this->WriteAttributeArray('Capas', $Capabilities);
-        } else {
+        $Reply = $this->Send($RCPData);
+        if ($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) {
             $this->LogMessage($this->Translate('Device capability are unknown'), KL_ERROR);
+            return false;
         }
+        $Capabilities = BVIPCapability::Empty;
+        $Payload = (string) $Reply->Payload;
+        $Pointer = 6;
+        $NbrOfSections = unpack('n', substr($Payload, 4, 2))[1];
+        for ($Section = 1; $Section <= $NbrOfSections; $Section++) {
+            $SectionType = unpack('n', substr($Payload, $Pointer, 2))[1];
+            $Len = unpack('n', substr($Payload, $Pointer + 2, 2))[1];
+            $NbrOfElements = unpack('n', substr($Payload, $Pointer + 4, 2))[1];
+            $SectionData = substr($Payload, $Pointer + 6, $Len - 6);
+            switch ($SectionType) {
+                case 0x0001: // Video: je 10 Byte Type, Identifier, Compression, InputNo, Resolution
+                    $Elements = str_split($SectionData, 10);
+                    $Video = [];
+                    for ($i = 0; $i < $NbrOfElements; $i++) {
+                        $Element = str_split($Elements[$i], 2);
+                        $Video[unpack('n', $Element[3])[1]][] = [
+                            'Compression' => unpack('n', $Element[2])[1],
+                            'Resolution'  => unpack('n', $Element[4])[1]
+                        ];
+                        switch (unpack('n', $Element[0])[1]) {
+                            case 0x0001:
+                                $Capabilities['Video']['Encoder'] = $Video;
+                                break;
+                            case 0x0002:
+                                $Capabilities['Video']['Decoder'] = $Video;
+                                break;
+                            case 0x0003:
+                                $Capabilities['Video']['Transcoder'] = $Video;
+                                break;
+                        }
+                    }
+                    break;
+                case 0x0003: // Serielle Ports
+                    $Capabilities['SerialPorts'] = $NbrOfElements;
+                    break;
+                case 0x0004: // IO: je 4 Byte Type, Identifier
+                    $Elements = str_split($SectionData, 4);
+                    $IOs = [1 => 0, 2 => 0, 3 => 0];
+                    for ($i = 0; $i < $NbrOfElements; $i++) {
+                        $Type = unpack('n', substr($Elements[$i], 0, 2))[1];
+                        if (array_key_exists($Type, $IOs)) {
+                            $IOs[$Type]++;
+                        }
+                    }
+                    $Capabilities['IO'] = ['Input' => $IOs[1], 'Output' => $IOs[2], 'Virtual' => $IOs[3]];
+                    break;
+            }
+            $Pointer += $Len;
+        }
+        $this->SendDebug('Capability', $Capabilities, 0);
+        $this->WriteAttributeArray(self::AttributeCapability, $Capabilities);
+        return true;
     }
 
-    protected function ReadCapability()
-    {
-        return $this->ReadAttributeArray('Capas');
-    }
-
-    protected function GetFirmware()
+    /**
+     * Liest die Firmware des Geräts.
+     */
+    private function ReadDeviceFirmware(): bool
     {
         $RCPData = new RCPData();
         $RCPData->Tag = RCPTag::TAG_SOFTWARE_VERSION;
         $RCPData->DataType = RCPDataType::RCP_P_STRING;
         $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-        $RCPData->Num = 0;
-        $RCPReplyData = $this->Send($RCPData);
-        if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            $this->RegisterVariableString('Firmware', 'Firmware');
-            $Firmware = substr($RCPReplyData->Payload, 4, 2) . '.' . substr($RCPReplyData->Payload, 6, 2) . '.' . substr($RCPReplyData->Payload, 0, 4);
-            $this->SetValueString('Firmware', $Firmware);
-            $this->WriteAttributeString('Firmware', $Firmware);
-            $this->LogMessage('Device Firmware ' . $Firmware, KL_NOTIFY);
-        } else {
-            trigger_error($this->InstanceID . ':' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
+        $Reply = $this->Send($RCPData);
+        if ($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) {
+            $this->SendDebug('Firmware', RCPError::ToString($Reply->Error), 0);
+            return false;
         }
+        $Payload = (string) $Reply->Payload;
+        $Firmware = substr($Payload, 4, 2) . '.' . substr($Payload, 6, 2) . '.' . substr($Payload, 0, 4);
+        $this->RegisterVariableString(self::VariableFirmware, $this->Translate('Firmware'));
+        $this->SetValueString(self::VariableFirmware, $Firmware);
+        $this->WriteAttributeString(self::AttributeFirmware, $Firmware);
+        return true;
     }
 
-    protected function ReadFirmware()
-    {
-        return $this->ReadAttributeString('Firmware');
-    }
-
-    protected function GetModulSlot()
+    /**
+     * Liest den Steckplatz des Geräts (nur bei Modulen in einem Rahmen größer 0).
+     */
+    private function ReadModuleSlot(): void
     {
         $RCPData = new RCPData();
         $RCPData->Tag = RCPTag::TAG_CLUSTER_ID;
         $RCPData->DataType = RCPDataType::RCP_T_DWORD;
         $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-        $RCPData->Num = 0;
-        $RCPReplyData = $this->Send($RCPData);
-        if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            if ($RCPReplyData->Payload > 0) {
-                $this->RegisterVariableInteger('Modul', 'Modul');
-                $this->SetValueInteger('Modul', $RCPReplyData->Payload);
-                $this->LogMessage('Device Modul ' . $RCPReplyData->Payload, KL_NOTIFY);
-            }
-        } else {
-            trigger_error($this->InstanceID . ':' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
+        $Reply = $this->Send($RCPData);
+        if (($Reply->Error == RCPError::RCP_ERROR_NO_ERROR) && ((int) $Reply->Payload > 0)) {
+            $this->RegisterVariableInteger(self::VariableModule, $this->Translate('Module slot'));
+            $this->SetValueInteger(self::VariableModule, (int) $Reply->Payload);
         }
-    }
-
-    /**
-     * Versendet ein RCPData-Objekt und empfängt die Antwort.
-     *
-     * @param RCPData $RCPData Das Objekt welches versendet werden soll.
-     *
-     * @return RCPData Enthält die Antwort auf das Versendete Objekt oder NULL im Fehlerfall.
-     */
-    protected function Send(RCPData $RCPData)
-    {
-        if (!$this->HasActiveParent()) {
-            $ReplyRCPData = $RCPData;
-            $ReplyRCPData->Error = RCPError::RCP_ERROR_CANNOT_SEND;
-        } else {
-            // Die Registrierung enthält den Antwort-Hash des Logins, sie wird nur maskiert ausgegeben.
-            $IsLogin = ($RCPData->Tag == RCPTag::TAG_CLIENT_REGISTRATION) && ($RCPData->RW == RCPReadWrite::RCP_DO_WRITE);
-            $this->SendDebug('Send', $IsLogin ? 'TAG_CLIENT_REGISTRATION (login data masked)' : $RCPData, 0);
-            $RCPFrame = new RCPFrame($RCPData);
-            $RCPFrame->ClientID = $this->ClientID;
-            // BICOM-Befehle lehnt das Gerät mit einer fremden Session-ID ab (RCP_ERROR_INVALID_SESSION_ID, live geprüft),
-            // mit Session-ID 0 werden sie angenommen (wie im CGI-Beispiel der Doku).
-            $RCPFrame->SessionID = ($RCPData->Tag == RCPTag::TAG_BICOM_COMMAND) ? "\x00\x00\x00\x00" : $this->SessionID;
-            $this->SendQueuePush($RCPFrame);
-            if (!$IsLogin) {
-                $this->SendDebug('Send', $RCPFrame, 0);
-            }
-            $this->SendDataToParent($RCPFrame->ToJSONStringForIO());
-            /* @var $ReplyRCPData RCPData */
-            $ReplyRCPData = $this->WaitForResponse($RCPFrame->Reserved);
-
-            if ($ReplyRCPData === false) {
-                $ReplyRCPData = $RCPData;
-                $ReplyRCPData->Error = RCPError::RCP_ERROR_REPLY_TIMEOUT;
-            }
-            $this->SendDebug('Response', $ReplyRCPData, 0);
-        }
-        if ($ReplyRCPData->Error != RCPError::RCP_ERROR_NO_ERROR) {
-            $this->SendDebug('Error', $this->Translate(RCPError::ToString($ReplyRCPData->Error)), 0);
-        }
-        return $ReplyRCPData;
-    }
-
-    /**
-     * Sendet RCPData an die Children.
-     *
-     * @param RCPData $RCPData Ein RCPData-Objekt.
-     */
-    private function SendDataToDevice(RCPData $RCPData)
-    {
-        $this->EncodeUTF8($RCPData);
-        $Data = json_encode($RCPData);
-        //$this->SendDebug('IPS_SendDataToChildren', $Data, 0);
-        $this->SendDataToChildren($Data);
     }
 
     /**
@@ -576,17 +494,16 @@ class BVIPSplitter extends IPSModule
      * Das Gerät antwortet darauf nicht, danach folgt sofort der normale RCP+ Datenstrom
      * (RCP Plus Reference, Kap. 1.4, live geprüft über Port 80 und 443).
      */
-    private function OpenTunnel()
+    private function OpenTunnel(): void
     {
         $this->SendDebug('Tunnel', trim(self::TunnelRequest), 0);
-        $SendData = [
-            'DataID' => '{79827379-F36E-4ADA-8A95-5F8D1DC92FA9}',
-            'Buffer' => utf8_encode(self::TunnelRequest)
-        ];
-        $this->SendDataToParent(json_encode($SendData));
+        $this->SendDataToParent(json_encode(['DataID' => BVIPGUID::ToIO, 'Buffer' => bin2hex(self::TunnelRequest)]));
     }
 
-    private function StartConnect()
+    /**
+     * Anmeldung und Registrierung der Meldungen beim Gerät.
+     */
+    private function StartConnect(): bool
     {
         if ($this->Host === '') {
             return false;
@@ -595,138 +512,147 @@ class BVIPSplitter extends IPSModule
         $RCPData->Tag = RCPTag::TAG_REG_MD5_RANDOM;
         $RCPData->DataType = RCPDataType::RCP_P_STRING;
         $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-        $ReplyRCPData = $this->Send($RCPData);
-        if ($ReplyRCPData->Error != RCPError::RCP_ERROR_NO_ERROR) {
+        $Reply = $this->Send($RCPData);
+        if ($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) {
             return false;
         }
-        // Login & Registration
-        $rand = $ReplyRCPData->Payload;
-        $User = $this->ReadPropertyString('User');
-        $Pass = $this->ReadPropertyString('Password');
-        //$Login = "+" . $User . ":" . $Pass . "+";
         // +random_string+++username:password+
-        $Login = '+' . $rand . '+++' . $User . ':' . $Pass . '+';
-        $md5 = md5($Login);
+        $Random = (string) $Reply->Payload;
+        $User = $this->ReadPropertyString(BVIPProperty::User);
+        $Pass = $this->ReadPropertyString(BVIPProperty::Password);
+        $MD5 = md5('+' . $Random . '+++' . $User . ':' . $Pass . '+');
         // +Username:random_string:response_string+
-        $Login = '+' . $User . ':' . $rand . ':' . $md5 . '+';
+        $Login = '+' . $User . ':' . $Random . ':' . $MD5 . '+';
         // Passwort und Antwort-Hash nie im Klartext ausgeben (der Hash erlaubt einen Offline-Angriff auf das Passwort)
-        $this->SendDebug('Login', '+' . $User . ':' . $rand . ':***+ (password length ' . strlen($Pass) . ')', 0);
-        $payload_header = chr(0x01) . chr(0x00) . chr(0x00) . chr(0x00) .
-                chr(0x01) . chr(strlen($Login));
-        $payload_tags = '';
-        $payload_tag_num = pack('n', count(self::RCPTags));
-
-        foreach (self::RCPTags as $tag) {
-            $payload_tags .= pack('n', $tag);
+        $this->SendDebug('Login', '+' . $User . ':' . $Random . ':***+ (password length ' . strlen($Pass) . ')', 0);
+        $Tags = '';
+        foreach (self::RCPTags as $Tag) {
+            $Tags .= pack('n', $Tag);
         }
         $RCPData = new RCPData();
-        $RCPData->Payload = $payload_header . $payload_tag_num . $payload_tags . $Login;
+        $RCPData->Payload = "\x01\x00\x00\x00\x01" . chr(strlen($Login)) . pack('n', count(self::RCPTags)) . $Tags . $Login;
         $RCPData->Tag = RCPTag::TAG_CLIENT_REGISTRATION;
         $RCPData->DataType = RCPDataType::RCP_P_OCTET;
         $RCPData->RW = RCPReadWrite::RCP_DO_WRITE;
-        $ReplyRCPData = $this->Send($RCPData);
-        if ($ReplyRCPData->Error != RCPError::RCP_ERROR_NO_ERROR) {
+        $Reply = $this->Send($RCPData);
+        if (($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) || (substr((string) $Reply->Payload, 0, 1) != "\x01")) {
             return false;
         }
-
-        if ($ReplyRCPData->Payload[0] != chr(0x01)) {
-            return false;
-        }
-
-        $this->ClientID = substr($ReplyRCPData->Payload, 2, 2);
-        $this->SendDebug('NEW CLIENTID', $this->ClientID, 1);
+        $this->ClientID = bin2hex(substr((string) $Reply->Payload, 2, 2));
+        $this->SendDebug('New ClientID', $this->ClientID, 0);
         return true;
     }
 
     /**
-     * Wartet auf eine Antwort einer Anfrage an den LMS.
+     * Versendet ein RCPData an das Gerät und wartet auf die Antwort.
      *
-     * @param int $FrameID
-     * @result RCPData
+     * @return RCPData Antwort, im Fehlerfall die Anfrage mit gesetztem Error.
      */
-    private function WaitForResponse(int $FrameID)
+    private function Send(RCPData $RCPData): RCPData
+    {
+        if (!$this->HasActiveParent()) {
+            $RCPData->Error = RCPError::RCP_ERROR_CANNOT_SEND;
+            return $RCPData;
+        }
+        // Die Registrierung enthält den Antwort-Hash des Logins, sie wird nur maskiert ausgegeben.
+        $IsLogin = ($RCPData->Tag == RCPTag::TAG_CLIENT_REGISTRATION) && ($RCPData->RW == RCPReadWrite::RCP_DO_WRITE);
+        $this->SendDebug('Send', $IsLogin ? 'TAG_CLIENT_REGISTRATION (login data masked)' : $RCPData, 0);
+        $RCPFrame = new RCPFrame($RCPData);
+        $RCPFrame->ClientID = hex2bin($this->ClientID);
+        // BICOM-Befehle lehnt das Gerät mit einer fremden Session-ID ab (RCP_ERROR_INVALID_SESSION_ID, live geprüft),
+        // mit Session-ID 0 werden sie angenommen (wie im CGI-Beispiel der Doku).
+        $RCPFrame->SessionID = ($RCPData->Tag == RCPTag::TAG_BICOM_COMMAND) ? "\x00\x00\x00\x00" : hex2bin($this->SessionID);
+        if (!$this->SendQueuePush($RCPFrame)) {
+            $RCPData->Error = RCPError::RCP_ERROR_SEND_ERROR;
+            return $RCPData;
+        }
+        if (!$IsLogin) {
+            $this->SendDebug('Send', $RCPFrame, 0);
+        }
+        $this->SendDataToParent($RCPFrame->ToJSONStringForIO());
+        $Reply = $this->WaitForResponse((int) $RCPFrame->Reserved);
+        if ($Reply === null) {
+            $RCPData->Error = RCPError::RCP_ERROR_REPLY_TIMEOUT;
+            $Reply = $RCPData;
+        }
+        $this->SendDebug('Response', $Reply, 0);
+        if ($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) {
+            $this->SendDebug('Error', $this->Translate(RCPError::ToString($Reply->Error)), 0);
+        }
+        return $Reply;
+    }
+
+    /**
+     * Wartet bis zu 5 Sekunden auf die Antwort zur FrameID.
+     */
+    private function WaitForResponse(int $FrameID): ?RCPData
     {
         for ($i = 0; $i < 500; $i++) {
-            $Buffer = $this->ReplyRCPData;
-            if (!array_key_exists($FrameID, $Buffer)) {
-                return false;
+            $Queue = unserialize($this->ReplyRCPData);
+            if (!array_key_exists($FrameID, $Queue)) {
+                return null;
             }
-            if (!is_null($Buffer[$FrameID])) {
+            if ($Queue[$FrameID] !== null) {
                 $this->SendQueueRemove($FrameID);
-
-                return $Buffer[$FrameID];
+                $Reply = new RCPData();
+                $Reply->FromJSONString($Queue[$FrameID]);
+                return $Reply;
             }
             usleep(10000);
         }
         $this->SendQueueRemove($FrameID);
-
-        return false;
+        return null;
     }
 
-    //################# SENDQUEUE
-
     /**
-     * Fügt eine Anfrage in die SendQueue ein.
-     *
-     * @param RCPFrame $RCPFrame Das versendete RCPData Objekt.
+     * Vergibt die FrameID und trägt die Anfrage in die Warteschlange ein.
      */
-    private function SendQueuePush(RCPFrame &$RCPFrame)
+    private function SendQueuePush(RCPFrame $RCPFrame): bool
     {
-        if (!$this->lock('ReplyRCPData')) {
-            throw new Exception($this->Translate('ReplyRCPData is locked'), E_USER_NOTICE);
+        if (!$this->lock(self::LockReply)) {
+            $this->SendDebug('SendQueue', 'locked', 0);
+            return false;
         }
-        $data = $this->ReplyRCPData;
-        $FrameID = $this->FrameID;
-        $FrameID++;
-        if ($FrameID == 256) {
-            $FrameID = 0;
-        }
+        $Queue = unserialize($this->ReplyRCPData);
+        $FrameID = ($this->FrameID + 1) % 256;
         $this->FrameID = $FrameID;
         $RCPFrame->Reserved = $FrameID;
-        $data[$FrameID] = null;
-        $this->ReplyRCPData = $data;
-        $this->unlock('ReplyRCPData');
+        $Queue[$FrameID] = null;
+        $this->ReplyRCPData = serialize($Queue);
+        $this->unlock(self::LockReply);
+        return true;
     }
 
     /**
-     * Fügt eine Antwort in die SendQueue ein.
-     *
-     * @param RCPFrame $RCPFrame Das empfangene RCPFrame Objekt.
-     *
-     * @return bool True wenn Anfrage zur Antwort gefunden wurde, sonst false.
+     * Trägt eine Antwort in die Warteschlange ein (als JSON, da Antworten binäre Daten enthalten können).
      */
-    private function SendQueueUpdate(int $Frame, RCPData $RCPData)
+    private function SendQueueUpdate(int $FrameID, RCPData $RCPData): bool
     {
-        if (!$this->lock('ReplyRCPData')) {
-            throw new Exception($this->Translate('ReplyRCPData is locked'), E_USER_NOTICE);
+        if (!$this->lock(self::LockReply)) {
+            return false;
         }
-        $data = $this->ReplyRCPData;
-        if (array_key_exists($Frame, $data)) {
-            $data[$Frame] = $RCPData;
-            $this->ReplyRCPData = $data;
-            $this->unlock('ReplyRCPData');
-
-            return true;
+        $Queue = unserialize($this->ReplyRCPData);
+        $Found = array_key_exists($FrameID, $Queue);
+        if ($Found) {
+            $Queue[$FrameID] = $RCPData->ToJSONString(BVIPGUID::ToDevice);
+            $this->ReplyRCPData = serialize($Queue);
         }
-        $this->unlock('ReplyRCPData');
-
-        return false;
+        $this->unlock(self::LockReply);
+        return $Found;
     }
 
     /**
-     * Löscht einen Eintrag aus der SendQueue.
-     *
-     * @param int $Index Der Index des zu löschenden Eintrags.
+     * Entfernt einen Eintrag aus der Warteschlange.
      */
-    private function SendQueueRemove(int $Index)
+    private function SendQueueRemove(int $FrameID): void
     {
-        if (!$this->lock('ReplyRCPData')) {
-            throw new Exception($this->Translate('ReplyRCPData is locked'), E_USER_NOTICE);
+        if (!$this->lock(self::LockReply)) {
+            return;
         }
-        $data = $this->ReplyRCPData;
-        unset($data[$Index]);
-        $this->ReplyRCPData = $data;
-        $this->unlock('ReplyRCPData');
+        $Queue = unserialize($this->ReplyRCPData);
+        unset($Queue[$FrameID]);
+        $this->ReplyRCPData = serialize($Queue);
+        $this->unlock(self::LockReply);
     }
 }
 

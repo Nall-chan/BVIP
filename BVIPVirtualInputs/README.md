@@ -1,11 +1,12 @@
-[![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
-[![Version](https://img.shields.io/badge/Modul%20Version-3.00-blue.svg)]()
+[![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
+[![Version](https://img.shields.io/badge/Modul%20Version-3.10-blue.svg)]()
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
-[![Version](https://img.shields.io/badge/Symcon%20Version-5.1%20%3E-green.svg)](https://www.symcon.de/forum/threads/30857-IP-Symcon-5-1-%28Stable%29-Changelog)
+[![Version](https://img.shields.io/badge/Symcon%20Version-9.0%20%3E-green.svg)](https://www.symcon.de/de/service/dokumentation/)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
 
-# BVIP Virtual Inputs <!-- omit in toc -->
-**todo**  
+# BVIP VirtualInputs <!-- omit in toc -->
+
+Virtuelle Alarmeingänge des Geräts.
 
 ## Dokumentation <!-- omit in toc -->
 
@@ -13,88 +14,115 @@
 
 - [1. Funktionsumfang](#1-funktionsumfang)
 - [2. Voraussetzungen](#2-voraussetzungen)
-- [3. Installation](#3-installation)
-- [4. Einrichten der Instanzen in IP-Symcon](#4-einrichten-der-instanzen-in-ip-symcon)
-- [5. Statusvariablen und Profile](#5-statusvariablen-und-profile)
-- [6. WebFront](#6-webfront)
+- [3. Software-Installation](#3-software-installation)
+- [4. Einrichten der Instanzen in Symcon](#4-einrichten-der-instanzen-in-symcon)
+- [5. Statusvariablen](#5-statusvariablen)
+- [6. Visualisierung](#6-visualisierung)
+  - [Kachel Visualisierung](#kachel-visualisierung)
+  - [WebFront Visualisierung](#webfront-visualisierung)
 - [7. PHP-Befehlsreferenz](#7-php-befehlsreferenz)
-- [8. Anhang](#8-anhang)
-- [9. Lizenz](#9-lizenz)
+- [8. Aktionen](#8-aktionen)
+- [9. Anhang](#9-anhang)
+  - [1. Changelog](#1-changelog)
+  - [2. Spenden](#2-spenden)
+- [10. Lizenz](#10-lizenz)
 
 ## 1. Funktionsumfang
 
+- Zeigt und setzt die virtuellen Alarmeingänge, z. B. um im Gerät Aufzeichnungen oder Alarme aus Symcon auszulösen.
 
 ## 2. Voraussetzungen
 
- - IPS 5.1 oder höher
+- Symcon 9.0 oder höher
+- Bosch Video IP Gerät (Kamera, Encoder, Decoder, VRM) mit RCP+
 
-## 3. Installation
+## 3. Software-Installation
 
-**IPS 5.1:**  
-   Bei privater Nutzung:
-     Über den 'Module-Store' in IPS.  
-   **Bei kommerzieller Nutzung (z.B. als Errichter oder Integrator) wenden Sie sich bitte an den Autor.**  
+Die Library „BOSCH Video Library“ wird über den Module Store installiert.  
+**Bei kommerzieller Nutzung (z.B. als Errichter oder Integrator) wenden Sie sich bitte an den Autor.**
 
-## 4. Einrichten der Instanzen in IP-Symcon
+## 4. Einrichten der Instanzen in Symcon
 
-Eine einfache Einrichtung ist über den Konfigurator [BVIP Konfigurator](../../BVIPConfigurator/readme.md) möglich.  
-Bei der manuellen Einrichtung ist die Instanz im Dialog 'Instanz hinzufügen' unter dem Hersteller 'BOSCH' zu finden.  
-![Instanz hinzufügen](imgs/add.png)  
+Die Instanz wird am einfachsten über den [BVIP Konfigurator](../BVIPConfigurator/README.md) angelegt. Bei der manuellen Einrichtung ist sie im Dialog „Instanz hinzufügen“ unter dem Hersteller „BOSCH“ zu finden und wird mit einem [BVIP Splitter](../BVIPSplitter/README.md) verbunden.
 
-**Konfigurationsseite:**  
-![Instanz hinzufügen](imgs/conf.png)  
+Die Instanz hat keine Eigenschaften.
 
-| Name  | Eigenschaft |  Typ  | Standardwert | Funktion |
-| :---: | :---------: | :---: | :----------: | :------: |
+## 5. Statusvariablen
 
+Die Statusvariablen werden automatisch angelegt. `n` steht für die Nummer des Eingangs, Sensors bzw. der Schnittstelle. Neue Variablen erhalten den genannten Namen, vorhandene behalten ihren Namen.
 
-## 5. Statusvariablen und Profile
+| Ident | Name | Typ | Beschreibung |
+| :---- | :--- | :-- | :----------- |
+| VIRTUAL_n | Virtueller Eingang n | boolean | Zustand des virtuellen Eingangs n |
 
-Folgende Statusvariablen werden automatisch angelegt.  
-**Statusvariablen allgemein:**  
+## 6. Visualisierung
 
-| Name  |  Typ  | Ident | Beschreibung |
-| :---: | :---: | :---: | :----------: |
+### Kachel Visualisierung
 
-**Profile**:
+Die Instanz wird als Liste ihrer Statusvariablen bzw. Medienobjekte dargestellt.
 
-| Name  |  Typ  | verwendet von Statusvariablen |
-| :---: | :---: | :---------------------------: |
+### WebFront Visualisierung
 
-
-## 6. WebFront
-
-Die direkte Darstellung im WebFront ist möglich, es wird aber empfohlen mit Links zu arbeiten.  
-![WebFront Beispiel](imgs/wf1.png)  
-
+Die Statusvariablen werden direkt angezeigt; es wird empfohlen, mit Links zu arbeiten.
 
 ## 7. PHP-Befehlsreferenz
 
-Für alle Befehle gilt:  
-Tritt ein Fehler auf, wird eine Warnung erzeugt.  
-Dies gilt auch wenn ein übergebender Wert für einen Parameter nicht gültig ist, oder außerhalb seines zulässigen Bereiches liegt.  
+Alle Befehle liefern `true` bei Erfolg. Bei einem Fehler erzeugen sie eine Warnung mit der Ursache und liefern `false`; das gilt auch für ungültige Werte von Parametern.
 
 ```php
-string BVIP_RequestState(int $InstanzID, string $Ident)
+bool BVIP_WriteBoolean(integer $InstanzID, string $Ident, bool $Value);
+```
+
+Setzt den virtuellen Eingang `$Ident` (z. B. `VIRTUAL_1`).
+
+```php
+BVIP_WriteBoolean(12345, 'VIRTUAL_1', true);
 ```
 
 ---
 
+```php
+bool BVIP_WriteString(integer $InstanzID, string $Ident, string $Value);
+```
 
-## 8. Anhang
+Setzt den Alarmtext des virtuellen Eingangs `$Ident` (höchstens 32 Zeichen, ab Firmware 5.0).
 
-**Changelog:**  
+```php
+BVIP_WriteString(12345, 'VIRTUAL_1', 'Klingel');
+```
 
-Version 3.0:  
- - Release für IPS 5.1 und den Module-Store  
- 
-Version 2.0:  
- - Komplett überarbeitete Version für IPS 4.3 und höher  
+---
 
-Version 1.0:  
- - Erstes offizielles Release  
+```php
+bool BVIP_RequestState(integer $InstanzID);
+```
 
-## 9. Lizenz
+Liest den Zustand aller virtuellen Eingänge.
 
-  IPS-Modul:  
-  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
+```php
+BVIP_RequestState(12345);
+```
+
+---
+
+## 8. Aktionen
+
+**Grundsätzlich können alle bedienbaren Statusvariablen als Ziel einer [`Aktion`](https://www.symcon.de/service/dokumentation/konzepte/automationen/ablaufplaene/aktionen/) mit `Auf Wert schalten` angesteuert werden, so dass hier keine speziellen Aktionen benutzt werden müssen.**
+
+Diese Instanz hat keine bedienbaren Statusvariablen.
+
+## 9. Anhang
+
+### 1. Changelog
+
+Siehe [Changelog der Library](../README.md#2-changelog).
+
+### 2. Spenden
+
+Schenkungen als Unterstützung für den Autor werden hier akzeptiert:  
+
+[![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](https://paypal.me/Nall4chan)  
+
+## 10. Lizenz
+
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

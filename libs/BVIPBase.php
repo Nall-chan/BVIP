@@ -2,43 +2,70 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/BVIPTraits.php';  // diverse Klassen
+/**
+ * @addtogroup bvip
+ * @{
+ *
+ * @file          BVIPBase.php
+ *
+ * @author        Michael Tröger <nall4chan@gmail.com>
+ * @copyright     2026 Michael Tröger
+ * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
+ *
+ * @version       3.10
+ */
 
-abstract class BVIPBase extends IPSModule
+require_once __DIR__ . '/BVIPLibrary.php';
+
+/**
+ * Basisklasse aller Geräte-Module (Kinder des Splitters).
+ *
+ * @property int $ParentID Die InstanzID des Splitters.
+ */
+abstract class BVIPBase extends IPSModuleStrict
 {
-    use \bvip\VariableProfileHelper,
-        \bvip\VariableHelper,
-        \bvip\DebugHelper,
-        \bvip\BufferHelper,
-        \bvip\InstanceStatus,
-        \bvip\Semaphore,
-        \bvip\UTF8Coder {
-            \bvip\InstanceStatus::MessageSink as IOMessageSink; // MessageSink gibt es sowohl hier in der Klasse, als auch im Trait InstanceStatus. Hier wird für die Methode im Trait ein Alias benannt.
-            \bvip\InstanceStatus::RegisterParent as IORegisterParent;
-            \bvip\InstanceStatus::RequestAction as IORequestAction;
+    use \BVIP\DebugHelper,
+        \BVIP\BufferHelper,
+        \BVIP\VariableHelper,
+        \BVIP\InstanceStatus {
+            \BVIP\InstanceStatus::MessageSink as IOMessageSink;
+            \BVIP\InstanceStatus::RegisterParent as IORegisterParent;
+            \BVIP\InstanceStatus::RequestAction as IORequestAction;
         }
-    protected static $RCPTags;
 
-    public function Create()
+    /**
+     * RCP-Tags der Meldungen, die das Modul vom Splitter erhalten möchte.
+     *
+     * @var int[]
+     */
+    protected static $RCPTags = [];
+
+    /**
+     * Interne Funktion des SDK.
+     */
+    public function Create(): void
     {
         parent::Create();
         $this->ParentID = 0;
-        //$this->ConnectParent('{58E3A4FB-61F2-4C30-8563-859722F6522D}');
     }
 
-    public function ApplyChanges()
+    /**
+     * Interne Funktion des SDK.
+     */
+    public function ApplyChanges(): void
     {
+        // ParentID wird hier bewusst nicht zurückgesetzt: RegisterParent meldet sich damit beim bisherigen Parent ab.
         parent::ApplyChanges();
-
         if (count(static::$RCPTags) > 0) {
+            $Lines = [];
             foreach (static::$RCPTags as $RCPTag) {
-                $Lines[] = '.*"Tag":' . $RCPTag . '.*';
+                $Lines[] = '.*"Tag":' . $RCPTag . ',.*';
             }
             $Line = implode('|', $Lines);
             $this->SetReceiveDataFilter('(' . $Line . ')');
             $this->SendDebug('FILTER', $Line, 0);
         } else {
-            $this->SetReceiveDataFilter('.*"Tag":"NOTING".*');
+            $this->SetReceiveDataFilter('.*"Tag":"NOTHING".*');
             $this->SendDebug('FILTER', 'NOTHING', 0);
         }
 
@@ -51,44 +78,83 @@ abstract class BVIPBase extends IPSModule
         $this->RegisterParent();
     }
 
-    public function MessageSink($TimeStamp, $SenderID, $Message, $Data)
+    /**
+     * Interne Funktion des SDK.
+     */
+    public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
         $this->IOMessageSink($TimeStamp, $SenderID, $Message, $Data);
-
-        switch ($Message) {
-            case IPS_KERNELSTARTED:
-                $this->KernelReady();
-                break;
+        if ($Message == IPS_KERNELSTARTED) {
+            $this->KernelReady();
         }
-    }
-
-    public function RequestAction($Ident, $Value)
-    {
-        if ($this->IORequestAction($Ident, $Value)) {
-            return true;
-        }
-        return false;
-    }
-
-    public function ReceiveData($JSONString)
-    {
-        $RCPData = new RCPData();
-        $RCPData->FromJSONString($JSONString);
-        $this->DecodeUTF8($RCPData);
-        $this->SendDebug('Event', $RCPData, 0);
-        $this->DecodeRCPEvent($RCPData);
-    }
-
-    protected function RegisterParent()
-    {
-        $this->IORegisterParent();
-        $this->UpdateSummary(false);
     }
 
     /**
-     * Wird ausgeführt wenn sich der Status vom Parent ändert.
+     * Interne Funktion des SDK.
      */
-    protected function IOChangeState($State)
+    public function RequestAction(string $Ident, mixed $Value): void
+    {
+        if ($this->IORequestAction($Ident, $Value)) {
+            return;
+        }
+        if (!$this->ProcessAction($Ident, $Value)) {
+            echo $this->Translate('Invalid Ident') . PHP_EOL;
+        }
+    }
+
+    /**
+     * Kompatible Parents für die Konsole: der Splitter der Library.
+     */
+    public function GetCompatibleParents(): string
+    {
+        return json_encode(['type' => 'connect', 'moduleIDs' => [BVIPGUID::Splitter]]);
+    }
+
+    /**
+     * Interne Funktion des SDK. Meldungen (Events) des Geräts vom Splitter.
+     */
+    public function ReceiveData(string $JSONString): string
+    {
+        $RCPData = new RCPData();
+        if (!$RCPData->FromJSONString($JSONString)) {
+            return '';
+        }
+        $this->SendDebug('Event', $RCPData, 0);
+        $this->DecodeRCPEvent($RCPData);
+        return '';
+    }
+
+    /**
+     * Liest den Zustand vom Gerät (Instanz-Funktion BVIP_RequestState).
+     */
+    abstract public function RequestState(): bool;
+
+    /**
+     * Verarbeitet Aktionen (Statusvariablen, Formular, Kachel).
+     *
+     * @return bool True, wenn der Ident verarbeitet wurde.
+     */
+    protected function ProcessAction(string $Ident, mixed $Value): bool
+    {
+        return false;
+    }
+
+    /**
+     * Verarbeitet eine Meldung des Geräts.
+     */
+    abstract protected function DecodeRCPEvent(RCPData $RCPData): void;
+
+    protected function RegisterParent(): int
+    {
+        $ParentID = $this->IORegisterParent();
+        $this->UpdateSummary(false);
+        return $ParentID;
+    }
+
+    /**
+     * Wird ausgeführt, wenn sich der Status des Parent ändert.
+     */
+    protected function IOChangeState(int $State): void
     {
         $this->UpdateSummary($State == IS_ACTIVE);
     }
@@ -99,24 +165,19 @@ abstract class BVIPBase extends IPSModule
      *
      * @param bool $ReadName Kanalnamen vom Gerät lesen.
      */
-    protected function UpdateSummary(bool $ReadName)
+    protected function UpdateSummary(bool $ReadName): void
     {
         $ConfigJSON = @IPS_GetConfiguration($this->InstanceID);
         if (!is_string($ConfigJSON)) {
             return; // z. B. während eines Modul-Reloads
         }
         $Config = json_decode($ConfigJSON, true);
-        if (array_key_exists('Line', $Config)) {
-            $Summary = $this->Translate('Video line') . ' ' . $Config['Line'];
+        if (array_key_exists(BVIPProperty::Line, $Config)) {
+            $Summary = $this->Translate('Video line') . ' ' . $Config[BVIPProperty::Line];
             if ($ReadName && $this->HasActiveParent()) {
-                $RCPData = new RCPData();
-                $RCPData->Tag = RCPTag::TAG_CAMNAME;
-                $RCPData->DataType = RCPDataType::RCP_P_UNICODE;
-                $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-                $RCPData->Num = (int) $Config['Line'];
-                $RCPReplyData = $this->Send($RCPData);
-                if (($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) && is_string($RCPReplyData->Payload) && ($RCPReplyData->Payload != '')) {
-                    $Summary .= ' - ' . $RCPReplyData->Payload;
+                $Name = $this->ReadLineName((int) $Config[BVIPProperty::Line]);
+                if ($Name != '') {
+                    $Summary .= ' - ' . $Name;
                 }
             }
             $this->SetSummary($Summary);
@@ -132,90 +193,111 @@ abstract class BVIPBase extends IPSModule
         $this->SetSummary(($Host == '') ? $this->Translate('none') : $Host);
     }
 
-    abstract protected function RequestState();
     /**
-     * Wird ausgeführt wenn der Kernel hochgefahren wurde.
+     * Wird ausgeführt, wenn der Kernel hochgefahren ist.
      */
-    protected function KernelReady()
+    protected function KernelReady(): void
     {
         $this->RegisterParent();
-        /* if ($this->HasActiveParent()) {
-          $this->IOChangeState(IS_ACTIVE);
-          } */
     }
 
-    /*    public function ReceiveData($JSONString)
-      {
-      //We don't need any Data...here
-      } */
     /**
-     * @param RCPData $RCPData
+     * Sendet ein RCPData an den Splitter und liefert die Antwort.
+     * Fehler stehen in RCPData::Error, die Meldung an den Aufrufer erzeugt das jeweilige Modul.
      */
-    protected function Send(RCPData $RCPData)
+    protected function Send(RCPData $RCPData): RCPData
     {
-        try {
-            if (!$this->HasActiveParent()) {
-                throw new Exception($this->Translate('Instance has no active parent.'), E_USER_NOTICE);
-            }
-            $this->SendDebug('Send', $RCPData, 0);
-            $this->EncodeUTF8($RCPData);
-            $RCPData->DataID = RCPData::IIPSSendBVIPData;
-            $answer = $this->SendDataToParent(json_encode($RCPData));
-            if ($answer === false) {
-                $this->SendDebug('Response', 'No valid answer', 0);
-
-                throw new Exception($this->Translate('No valid answer.'), E_USER_NOTICE);
-            }
-            $RCPData = unserialize($answer);
-            $this->DecodeUTF8($RCPData); // Gegenstück zu EncodeUTF8 in BVIPSplitter::ForwardData
-            $this->SendDebug('Response', $RCPData, 0);
-        } catch (Exception $exc) {
-            trigger_error($this->InstanceID . ':' . $this->Translate($exc->getMessage()), E_USER_NOTICE);
+        if (!$this->HasActiveParent()) {
+            $this->SendDebug('Send', 'no active parent', 0);
             $RCPData->Error = RCPError::RCP_ERROR_SEND_ERROR;
+            return $RCPData;
         }
-
-        return $RCPData;
+        $this->SendDebug('Send', $RCPData, 0);
+        $Answer = $this->SendDataToParent($RCPData->ToJSONString(BVIPGUID::ToSplitter));
+        $Reply = new RCPData();
+        if (!is_string($Answer) || ($Answer === '') || !$Reply->FromJSONString($Answer)) {
+            $this->SendDebug('Response', 'No valid answer', 0);
+            $RCPData->Error = RCPError::RCP_ERROR_SEND_ERROR;
+            return $RCPData;
+        }
+        $this->SendDebug('Response', $Reply, 0);
+        return $Reply;
     }
 
-    abstract protected function DecodeRCPEvent(RCPData $RCPData);
-    protected function GetFirmware()
+    /**
+     * Meldet einen Fehler einer Anfrage an den Aufrufer (echo, siehe Fehlerbehandlung).
+     * Ohne aktive Verbindung wird nur einmal „keine aktive übergeordnete Instanz“ gemeldet.
+     *
+     * @param string  $Context Beschreibung der Anfrage (wird übersetzt).
+     * @param RCPData $Reply   Antwort mit Fehlercode.
+     */
+    protected function EchoRCPError(string $Context, RCPData $Reply): void
     {
-        if ($this->HasActiveParent()) {
-            $Data = json_encode(['DataID' => RCPData::IIPSSendBVIPData, 'Method' => 'ReadFirmware']);
-            $answer = $this->SendDataToParent($Data);
-
-            if ($answer === false) {
-                $this->SendDebug('ReadFirmware', 'No valid answer', 0);
-
-                throw new Exception($this->Translate('No valid answer.'), E_USER_NOTICE);
-            }
-            return (float) substr(unserialize($answer), 0, 5);
+        if ($Reply->Error == RCPError::RCP_ERROR_SEND_ERROR) {
+            echo $this->Translate('Instance has no active parent.') . PHP_EOL;
+            return;
         }
-
-        return 0;
+        echo $this->Translate($Context) . ': ' . $this->Translate(RCPError::ToString($Reply->Error)) . PHP_EOL;
     }
 
-    protected function GetCapability()
+    /**
+     * Liest den im Gerät hinterlegten Namen eines Videokanals.
+     *
+     * @return string Name oder leer bei Fehler.
+     */
+    protected function ReadLineName(int $Line): string
     {
-        if ($this->HasActiveParent()) {
-            $Data = json_encode(['DataID' => RCPData::IIPSSendBVIPData, 'Method' => 'ReadCapability']);
-            $answer = $this->SendDataToParent($Data);
-
-            if ($answer === false) {
-                $this->SendDebug('GetCapability', 'No valid answer', 0);
-
-                throw new Exception($this->Translate('No valid answer.'), E_USER_NOTICE);
-            }
-            return unserialize($answer);
+        $RCPData = new RCPData();
+        $RCPData->Tag = RCPTag::TAG_CAMNAME;
+        $RCPData->DataType = RCPDataType::RCP_P_UNICODE;
+        $RCPData->RW = RCPReadWrite::RCP_DO_READ;
+        $RCPData->Num = $Line;
+        $Reply = $this->Send($RCPData);
+        if (($Reply->Error == RCPError::RCP_ERROR_NO_ERROR) && is_string($Reply->Payload)) {
+            return $Reply->Payload;
         }
-        return ['Video' => ['Encoder' => [], 'Decoder' => [], 'Transcoder' => []], 'SerialPorts' => 0, 'IO' => ['Input' => 0, 'Output' => 0, 'Virtual' => 0]];
+        return '';
+    }
+
+    /**
+     * Fragt eine der freigegebenen Methoden des Splitters ab.
+     *
+     * @return mixed Ergebnis oder null ohne Verbindung.
+     */
+    protected function CallSplitter(string $Method): mixed
+    {
+        if (!$this->HasActiveParent()) {
+            return null;
+        }
+        $Answer = $this->SendDataToParent(json_encode(['DataID' => BVIPGUID::ToSplitter, 'Method' => $Method]));
+        if (!is_string($Answer) || ($Answer === '')) {
+            $this->SendDebug($Method, 'No valid answer', 0);
+            return null;
+        }
+        return json_decode($Answer, true);
+    }
+
+    /**
+     * Firmware des Geräts als Zahl (z. B. 6.3), 0 wenn unbekannt.
+     */
+    protected function GetFirmware(): float
+    {
+        $Firmware = $this->CallSplitter(BVIPSplitterMethod::ReadFirmware);
+        return is_string($Firmware) ? (float) substr($Firmware, 0, 5) : 0.0;
+    }
+
+    /**
+     * Fähigkeiten des Geräts (Videokanäle, serielle Ports, Ein- und Ausgänge).
+     */
+    protected function GetCapability(): array
+    {
+        $Capability = $this->CallSplitter(BVIPSplitterMethod::ReadCapability);
+        return is_array($Capability) ? $Capability : BVIPCapability::Empty;
     }
 
     /**
      * Optionen für die Auswahl des Videokanals im Formular: Nummer und, bei aktiver Verbindung,
-     * der im Gerät hinterlegte Kanalname (TAG_CAMNAME).
-     *
-     * @return array Optionen für ein Select-Element.
+     * der im Gerät hinterlegte Kanalname.
      */
     protected function GetVideoLineOptions(): array
     {
@@ -225,14 +307,9 @@ abstract class BVIPBase extends IPSModule
         for ($Line = 1; $Line <= $Lines; $Line++) {
             $Caption = (string) $Line;
             if ($Online) {
-                $RCPData = new RCPData();
-                $RCPData->Tag = RCPTag::TAG_CAMNAME;
-                $RCPData->DataType = RCPDataType::RCP_P_UNICODE;
-                $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-                $RCPData->Num = $Line;
-                $RCPReplyData = $this->Send($RCPData);
-                if (($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) && is_string($RCPReplyData->Payload) && ($RCPReplyData->Payload != '')) {
-                    $Caption .= ' - ' . $RCPReplyData->Payload;
+                $Name = $this->ReadLineName($Line);
+                if ($Name != '') {
+                    $Caption .= ' - ' . $Name;
                 }
             }
             $Options[] = ['caption' => $Caption, 'value' => $Line];
@@ -240,32 +317,34 @@ abstract class BVIPBase extends IPSModule
         return $Options;
     }
 
-    protected function ReadNbrOfVideoIn()
+    /**
+     * Anzahl der Videoeingänge, 16 wenn unbekannt.
+     */
+    protected function ReadNbrOfVideoIn(): int
     {
         $VideoIn = count($this->GetCapability()['Video']['Encoder']);
-        if ($VideoIn == 0) {
-            return 16;
-        }
-        return $VideoIn;
+        return ($VideoIn == 0) ? 16 : $VideoIn;
     }
 
-    protected function GetNbrOfSerialPorts()
+    protected function GetNbrOfSerialPorts(): int
     {
-        return $this->GetCapability()['SerialPorts'];
+        return (int) $this->GetCapability()['SerialPorts'];
     }
 
-    protected function GetNbrOfInputs()
+    protected function GetNbrOfInputs(): int
     {
-        return $this->GetCapability()['IO']['Input'];
+        return (int) $this->GetCapability()['IO']['Input'];
     }
 
-    protected function GetNbrOfOutputs()
+    protected function GetNbrOfOutputs(): int
     {
-        return $this->GetCapability()['IO']['Output'];
+        return (int) $this->GetCapability()['IO']['Output'];
     }
 
-    protected function GetNbrOfVirtualAlarms()
+    protected function GetNbrOfVirtualAlarms(): int
     {
-        return $this->GetCapability()['IO']['Virtual'];
+        return (int) $this->GetCapability()['IO']['Virtual'];
     }
 }
+
+/* @} */

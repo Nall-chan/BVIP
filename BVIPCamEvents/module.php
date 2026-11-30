@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../libs/BVIPBase.php';
+require_once __DIR__ . '/../libs/BVIPLineBase.php';
 
 /*
  * @addtogroup bvip
@@ -11,206 +11,68 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  * @package       BVIP
  * @file          module.php
  * @author        Michael Tröger <nall4chan@gmail.com>
- * @copyright     2020 Michael Tröger
+ * @copyright     2026 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
- * @version       3.1
+ * @version       3.10
  *
  */
 
 /**
- * BVIPCamEvents Klasse implementiert eine Device für Videoloss und Motion.
- * Erweitert BVIPBase.
- *
- * @author        Michael Tröger <nall4chan@gmail.com>
- * @copyright     2020 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
- *
- * @version       3.1
- *
- * @example <b>Ohne</b>
+ * BVIPCamEvents: Videoverlust und Bewegung eines Videokanals.
  */
-class BVIPCamEvents extends BVIPBase
+class BVIPCamEvents extends BVIPLineBase
 {
+    /** Statusvariablen: Ident => Name (wird übersetzt) */
+    private const VariableVideoLoss = 'VIDEOLOSS';
+    private const VariableMotion = 'MOTION_SUMMARY';
+    private const VariableNames = [
+        self::VariableVideoLoss => 'Video loss',
+        self::VariableMotion    => 'Motion'
+    ];
+
     protected static $RCPTags = [RCPTag::TAG_VIDEO_ALARM_STATE, RCPTag::TAG_MOTION_ALARM_STATE];
 
     /**
-     * Interne Funktion des SDK.
+     * Liest Videoverlust und Bewegung vom Gerät (Instanz-Funktion BVIP_RequestState).
      */
-    public function Create()
-    {
-        parent::Create();
-        $this->RegisterPropertyBoolean('Rename', false);
-        $this->RegisterPropertyInteger('Line', 1);
-    }
-
-    /**
-     * Interne Funktion des SDK.
-     */
-    public function ApplyChanges()
-    {
-        parent::ApplyChanges();
-        if (IPS_GetKernelRunlevel() != KR_READY) {
-            return;
-        }
-
-        if ($this->HasActiveParent()) {
-            $this->IOChangeState(IS_ACTIVE);
-        }
-    }
-
-    public function GetConfigurationForm()
-    {
-        $data = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
-        $data['elements'][0]['options'] = $this->GetVideoLineOptions();
-        return json_encode($data);
-    }
-
-    public function RequestState()
+    public function RequestState(): bool
     {
         $Result = true;
-        $RCPData = new RCPData();
-        $RCPData->Tag = RCPTag::TAG_VIDEO_ALARM_STATE;
-        $RCPData->DataType = RCPDataType::RCP_F_FLAG;
-        $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-        $RCPData->Num = $this->ReadPropertyInteger('Line');
-        $RCPReplyData = $this->Send($RCPData);
-        /* @var $RCPReplyData RCPData */
-        if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            $this->DecodeRCPEvent($RCPReplyData);
-        } else {
-            if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-                trigger_error($this->InstanceID . ':' . 'VIDEOLOSS - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
+        foreach ([RCPTag::TAG_VIDEO_ALARM_STATE => 'Read video loss', RCPTag::TAG_MOTION_ALARM_STATE => 'Read motion'] as $Tag => $Context) {
+            $RCPData = new RCPData();
+            $RCPData->Tag = $Tag;
+            $RCPData->DataType = RCPDataType::RCP_F_FLAG;
+            $RCPData->RW = RCPReadWrite::RCP_DO_READ;
+            $RCPData->Num = $this->ReadPropertyInteger(BVIPProperty::Line);
+            $Reply = $this->Send($RCPData);
+            if ($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) {
+                $this->EchoRCPError($Context, $Reply);
+                return false; // keine Folgeanfrage, damit keine Doppelmeldung entsteht
             }
-            $Result = false;
+            $this->DecodeRCPEvent($Reply);
         }
-        $RCPData = new RCPData();
-        $RCPData->Tag = RCPTag::TAG_MOTION_ALARM_STATE;
-        $RCPData->DataType = RCPDataType::RCP_F_FLAG;
-        $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-        $RCPData->Num = $this->ReadPropertyInteger('Line');
-        $RCPReplyData = $this->Send($RCPData);
-        /* @var $RCPReplyData RCPData */
-        if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            $this->DecodeRCPEvent($RCPReplyData);
-        } else {
-            if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-                trigger_error($this->InstanceID . ':' . 'MOTION_SUMMARY - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-            }
-            $Result = false;
-        }
-
         return $Result;
     }
 
-    public function RequestName()
+    protected function DecodeRCPEvent(RCPData $RCPData): void
     {
-        $Line = $this->ReadPropertyInteger('Line');
-        if ($Line == 0) {
-            trigger_error($this->InstanceID . ':' . $this->Translate('Videoline not valid.'), E_USER_NOTICE);
-
-            return false;
-        }
-        if ($this->ReadNbrOfVideoIn() < $Line) {
-            trigger_error($this->InstanceID . ':' . $this->Translate('Videoline not valid.'), E_USER_NOTICE);
-
-            return false;
-        }
-        $RCPData = new RCPData();
-        $RCPData->Tag = RCPTag::TAG_CAMNAME;
-        $RCPData->DataType = RCPDataType::RCP_P_UNICODE;
-        $RCPData->RW = RCPReadWrite::RCP_DO_READ;
-        $RCPData->Num = $Line;
-        $RCPReplyData = $this->Send($RCPData);
-        /* @var $RCPReplyData RCPData */
-        if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            if (IPS_GetName($this->InstanceID) != $RCPReplyData->Payload) {
-                IPS_SetName($this->InstanceID, $RCPReplyData->Payload);
-            }
-
-            return true;
-        }
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-            trigger_error($this->InstanceID . ':' . 'Write Name Line' . $Line . ' - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-        }
-
-        return false;
-    }
-
-    public function SetName(string $Name, string $Ident)
-    {
-        $Line = $this->ReadPropertyInteger('Line');
-        if ($Line == 0) {
-            trigger_error($this->InstanceID . ':' . $this->Translate('Videoline not valid.'), E_USER_NOTICE);
-
-            return false;
-        }
-        if ($this->ReadNbrOfVideoIn() < $Line) {
-            trigger_error($this->InstanceID . ':' . $this->Translate('Videoline not valid.'), E_USER_NOTICE);
-
-            return false;
-        }
-        $RCPData = new RCPData();
-        $RCPData->Tag = RCPTag::TAG_CAMNAME;
-        $RCPData->DataType = RCPDataType::RCP_P_UNICODE;
-        $RCPData->RW = RCPReadWrite::RCP_DO_WRITE;
-        $RCPData->Payload = $Name;
-        $RCPData->Num = $Line;
-        $RCPReplyData = $this->Send($RCPData);
-        /* @var $RCPReplyData RCPData */
-        if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            if ($this->ReadPropertyBoolean('Rename') && (IPS_GetName($this->InstanceID) != $Name)) {
-                IPS_SetName($this->InstanceID, $Name);
-            }
-
-            return true;
-        }
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-            trigger_error($this->InstanceID . ':' . 'Write Name Line' . $Line . ' - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-        }
-
-        return false;
-    }
-
-    protected function IOChangeState($State)
-    {
-        parent::IOChangeState($State);
-        if ($State == IS_ACTIVE) {
-            if ($this->ReadPropertyBoolean('Rename') === true) {
-                $this->RequestName();
-            }
-            if ($this->ReadNbrOfVideoIn() >= $this->ReadPropertyInteger('Line')) {
-                $this->SetStatus(IS_ACTIVE);
-            } else {
-                $this->SetStatus(IS_EBASE + 2);
-                trigger_error($this->InstanceID . ':' . $this->Translate('Videoline not valid.'), E_USER_NOTICE);
-            }
-        }
-    }
-
-    protected function GetOrCreateVariable(string $Ident)
-    {
-        $vid = @$this->GetIDForIdent($Ident);
-        if ($vid == false) {
-            $vid = $this->RegisterVariableBoolean($Ident, $this->Translate($Ident), '~Alert');
-        }
-
-        return $vid;
-    }
-
-    protected function DecodeRCPEvent(RCPData $RCPData)
-    {
-        if ($RCPData->Num != $this->ReadPropertyInteger('Line')) {
+        if ($RCPData->Num != $this->ReadPropertyInteger(BVIPProperty::Line)) {
             return;
         }
+        switch ($RCPData->Tag) {
+            case RCPTag::TAG_VIDEO_ALARM_STATE:
+                $this->SetAlarm(self::VariableVideoLoss, (bool) $RCPData->Payload);
+                break;
+            case RCPTag::TAG_MOTION_ALARM_STATE:
+                $this->SetAlarm(self::VariableMotion, (bool) $RCPData->Payload);
+                break;
+        }
+    }
 
-        if ($RCPData->Tag == RCPTag::TAG_VIDEO_ALARM_STATE) {
-            $this->GetOrCreateVariable('VIDEOLOSS');
-            $this->SetValueBoolean('VIDEOLOSS', $RCPData->Payload);
-        }
-        if ($RCPData->Tag == RCPTag::TAG_MOTION_ALARM_STATE) {
-            $this->GetOrCreateVariable('MOTION_SUMMARY');
-            $this->SetValueBoolean('MOTION_SUMMARY', $RCPData->Payload);
-        }
+    private function SetAlarm(string $Ident, bool $Value): void
+    {
+        $this->RegisterVariableBoolean($Ident, $this->Translate(self::VariableNames[$Ident]), '~Alert');
+        $this->SetValueBoolean($Ident, $Value);
     }
 }
 

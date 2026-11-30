@@ -1,11 +1,12 @@
-[![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
-[![Version](https://img.shields.io/badge/Modul%20Version-3.00-blue.svg)]()
+[![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
+[![Version](https://img.shields.io/badge/Modul%20Version-3.10-blue.svg)]()
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
-[![Version](https://img.shields.io/badge/Symcon%20Version-5.1%20%3E-green.svg)](https://www.symcon.de/forum/threads/30857-IP-Symcon-5-1-%28Stable%29-Changelog)
+[![Version](https://img.shields.io/badge/Symcon%20Version-9.0%20%3E-green.svg)](https://www.symcon.de/de/service/dokumentation/)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
 
 # BVIP Camera Images <!-- omit in toc -->
-**todo**  
+
+Stream eines Videokanals als Medienobjekt, eigene Kachel und PTZ-Steuerung.
 
 ## Dokumentation <!-- omit in toc -->
 
@@ -13,101 +14,112 @@
 
 - [1. Funktionsumfang](#1-funktionsumfang)
 - [2. Voraussetzungen](#2-voraussetzungen)
-- [3. Installation](#3-installation)
-- [4. Einrichten der Instanzen in IP-Symcon](#4-einrichten-der-instanzen-in-ip-symcon)
-- [5. Statusvariablen und Profile](#5-statusvariablen-und-profile)
-- [6. WebFront](#6-webfront)
+- [3. Software-Installation](#3-software-installation)
+- [4. Einrichten der Instanzen in Symcon](#4-einrichten-der-instanzen-in-symcon)
+- [5. Statusvariablen](#5-statusvariablen)
+- [6. Visualisierung](#6-visualisierung)
+  - [Kachel Visualisierung](#kachel-visualisierung)
+  - [WebFront Visualisierung](#webfront-visualisierung)
 - [7. PHP-Befehlsreferenz](#7-php-befehlsreferenz)
-- [8. Anhang](#8-anhang)
-- [9. Lizenz](#9-lizenz)
+- [8. Aktionen](#8-aktionen)
+- [9. Anhang](#9-anhang)
+  - [1. Changelog](#1-changelog)
+  - [2. Spenden](#2-spenden)
+- [10. Lizenz](#10-lizenz)
+
 ## 1. Funktionsumfang
 
+- Medienobjekt für den RTSP-Stream (H.264, Kachel-Visualisierung) und/oder den MJPEG-Stream (HTTP, klassisches WebFront). Die Zugangsdaten stammen aus dem Splitter und stehen nur im Medienobjekt.
+- Eigene Kachel mit dem Stream, optional mit PTZ-Bedienung (Steuerkreuz, Zoom, Preset-Tasten).
+- PTZ-Befehle (nach Bosch-Dokumentation, mangels PTZ-Testgerät ungetestet).
 
 ## 2. Voraussetzungen
 
- - IPS 5.1 oder höher
+- Symcon 9.0 oder höher
+- Bosch Video IP Gerät (Kamera, Encoder, Decoder, VRM) mit RCP+
 
-## 3. Installation
+## 3. Software-Installation
 
-**IPS 5.1:**  
-   Bei privater Nutzung:
-     Über den 'Module-Store' in IPS.  
-   **Bei kommerzieller Nutzung (z.B. als Errichter oder Integrator) wenden Sie sich bitte an den Autor.**  
+Die Library „BOSCH Video Library“ wird über den Module Store installiert.  
+**Bei kommerzieller Nutzung (z.B. als Errichter oder Integrator) wenden Sie sich bitte an den Autor.**
 
-## 4. Einrichten der Instanzen in IP-Symcon
+## 4. Einrichten der Instanzen in Symcon
 
-Eine einfache Einrichtung ist über den Konfigurator [BVIP Konfigurator](../../BVIPConfigurator/readme.md) möglich.  
-Bei der manuellen Einrichtung ist die Instanz im Dialog 'Instanz hinzufügen' unter dem Hersteller 'BOSCH' zu finden.  
-![Instanz hinzufügen](imgs/add.png)  
+Die Instanz wird am einfachsten über den [BVIP Konfigurator](../BVIPConfigurator/README.md) angelegt. Bei der manuellen Einrichtung ist sie im Dialog „Instanz hinzufügen“ unter dem Hersteller „BOSCH“ zu finden und wird mit einem [BVIP Splitter](../BVIPSplitter/README.md) verbunden.
 
-**Konfigurationsseite:**  
-![Instanz hinzufügen](imgs/conf.png)  
+| Eigenschaft | Name | Typ | Standardwert | Beschreibung |
+| :---------- | :--- | :-- | :----------- | :----------- |
+| Instanz automatisch umbenennen | Rename | boolean | false | Übernimmt beim Verbinden den im Gerät hinterlegten Namen des Videokanals als Namen der Instanz |
+| Videokanal | Line | integer | 1 | Videokanal des Geräts (1 bis Anzahl der Videoeingänge); die Auswahl zeigt die Namen der Kanäle |
+| Medienobjekt anlegen (RTSP) | RTSP | boolean | true | Medienobjekt für den RTSP-Stream; abwählen löscht das Medienobjekt |
+| Stream | Stream | integer | 1 | Stream des Geräts (`1` oder `2`) |
+| Medienobjekt anlegen (MJPEG) | MJPEG | boolean | false | Medienobjekt für den MJPEG-Stream; abwählen löscht das Medienobjekt |
+| Bildgröße | JPEGSize | string | XL | `S`, `M`, `L`, `XL` oder `720P` |
+| Qualität | JPEGQuality | integer | 5 | `1` (beste) bis `32` (geringste) |
+| Eigene Kachel mit dem Stream anzeigen | Tile | boolean | true | Kachel mit dem Stream statt der Liste der Statusvariablen |
+| PTZ-Bedienung in der Kachel | TilePTZ | boolean | false | Steuerkreuz und Zoom über dem Bild |
+| Geschwindigkeit | TilePTZSpeed | integer | 8 | Geschwindigkeit der Bedienung in der Kachel (1–15, Zoom höchstens 7) |
+| Größe der Bedienelemente | TileControlSize | integer | 150 | in Pixel (50–400) |
+| Deckkraft | TileControlOpacity | integer | 70 | in Prozent (10–100) |
+| Preset-Tasten | TilePresets | integer | 0 | Anzahl der Tasten für die Presets 1 bis n (`0` = keine) |
 
-| Name  | Eigenschaft |  Typ  | Standardwert | Funktion |
-| :---: | :---------: | :---: | :----------: | :------: |
+Beispiel für das Ändern einer Eigenschaft per Skript:
 
+```php
+IPS_SetProperty(12345, 'Rename', true);
+IPS_ApplyChanges(12345);
+```
 
-## 5. Statusvariablen und Profile
+## 5. Statusvariablen
 
-Folgende Statusvariablen werden automatisch angelegt.  
-**Statusvariablen allgemein:**  
+**Medienobjekte:**
 
-| Name  |  Typ  | Ident | Beschreibung |
-| :---: | :---: | :---: | :----------: |
-
-**Profile**:
-
-| Name  |  Typ  | verwendet von Statusvariablen |
-| :---: | :---: | :---------------------------: |
-
+| Ident | Name | Typ | Beschreibung |
+| :---- | :--- | :-- | :----------- |
+| RTSP | Stream (RTSP) | Medienobjekt (Stream) | RTSP-Stream des Videokanals |
+| MJPEG | Stream (MJPEG) | Medienobjekt (Stream) | MJPEG-Stream des Videokanals |
 
 ## 6. Visualisierung
 
 ### Kachel Visualisierung
 
-Mit „Eigene Kachel mit dem Stream anzeigen“ (Standard) zeigt die Instanz in der Kachel-Visualisierung den Stream des RTSP-Medienobjekts an (ohne RTSP das MJPEG-Medienobjekt). Der Stream läuft über Symcon, die Zugangsdaten erreichen den Browser nicht.  
-Mit „PTZ-Bedienung in der Kachel“ liegen Zoom und Steuerkreuz über dem Bild: Gedrückt halten bewegt die Kamera, Loslassen stoppt sie. Optional zeigt die Kachel Tasten für die Presets 1 bis n.
+Mit „Eigene Kachel mit dem Stream anzeigen“ zeigt die Instanz den Stream des RTSP-Medienobjekts (ohne RTSP das MJPEG-Medienobjekt). Der Stream läuft über Symcon, die Zugangsdaten erreichen den Browser nicht. Mit „PTZ-Bedienung in der Kachel“ liegen Zoom und Steuerkreuz über dem Bild: Gedrückt halten bewegt die Kamera, Loslassen stoppt sie.
 
 > [!NOTE]
-> Die PTZ-Bedienung ist mangels PTZ-Testgerät ungetestet.
+> Die PTZ-Bedienung ist nach der Bosch-Dokumentation umgesetzt und mangels PTZ-Testgerät ungetestet.
 
 ### WebFront Visualisierung
 
-Im klassischen WebFront wird das MJPEG-Medienobjekt angezeigt; die Kachel steht dort nicht zur Verfügung.  
-![WebFront Beispiel](imgs/wf1.png)  
-
+Im klassischen WebFront wird das MJPEG-Medienobjekt angezeigt; die eigene Kachel steht dort nicht zur Verfügung.
 
 ## 7. PHP-Befehlsreferenz
 
-Für alle Befehle gilt:  
-Tritt ein Fehler auf, wird eine Warnung erzeugt.  
-Dies gilt auch wenn ein übergebender Wert für einen Parameter nicht gültig ist, oder außerhalb seines zulässigen Bereiches liegt.  
+Alle Befehle liefern `true` bei Erfolg. Bei einem Fehler erzeugen sie eine Warnung mit der Ursache und liefern `false`; das gilt auch für ungültige Werte von Parametern.
 
 ```php
 bool BVIP_RequestState(integer $InstanzID);
 ```
 
-Aktualisiert die Adressen der Medienobjekte (legt gewählte Medienobjekte bei Bedarf an).
+Aktualisiert die Adressen der Medienobjekte und legt gewählte bei Bedarf an.
+
+```php
+BVIP_RequestState(12345);
+```
 
 ---
-
-### PTZ
-
-> [!NOTE]
-> Die PTZ-Befehle sind nach der Bosch-Dokumentation (BICOM, PTZ-Server) umgesetzt und mangels PTZ-Testgerät ungetestet. Kameras ohne PTZ nehmen die Befehle an, ohne sich zu bewegen.
 
 ```php
 bool BVIP_PTZMove(integer $InstanzID, integer $Pan, integer $Tilt, integer $Zoom);
 ```
 
 Startet eine kontinuierliche Bewegung, bis ein neuer Befehl oder `BVIP_PTZStop` folgt.  
-`$Pan`: `-15` (links, schnell) bis `15` (rechts, schnell), `0` = Achse steht.  
-`$Tilt`: `-15` (runter) bis `15` (hoch), `0` = Achse steht.  
-`$Zoom`: `-7` (weit) bis `7` (nah), `0` = kein Zoom.
+`$Pan`: `-15` (links) bis `15` (rechts), `$Tilt`: `-15` (runter) bis `15` (hoch), `$Zoom`: `-7` (weit) bis `7` (nah); `0` = Achse steht.
 
 ```php
-BVIP_PTZMove(12345, -8, 0, 0); // mit mittlerer Geschwindigkeit nach links schwenken
+BVIP_PTZMove(12345, -8, 0, 0); // mit mittlerer Geschwindigkeit nach links
 ```
+
+---
 
 ```php
 bool BVIP_PTZStop(integer $InstanzID);
@@ -116,29 +128,77 @@ bool BVIP_PTZStop(integer $InstanzID);
 Stoppt alle Bewegungen.
 
 ```php
-bool BVIP_PTZGotoPreset(integer $InstanzID, integer $Preset);
-bool BVIP_PTZSetPreset(integer $InstanzID, integer $Preset);
+BVIP_PTZStop(12345);
 ```
-
-Fährt das Preset `$Preset` (1–99) an bzw. speichert die aktuelle Position unter dieser Nummer.
 
 ---
 
+```php
+bool BVIP_PTZGotoPreset(integer $InstanzID, integer $Preset);
+```
 
-## 8. Anhang
+Fährt das Preset `$Preset` (1–99) an.
 
-**Changelog:**  
+```php
+BVIP_PTZGotoPreset(12345, 1);
+```
 
-Version 3.0:  
- - Release für IPS 5.1 und den Module-Store  
- 
-Version 2.0:  
- - Komplett überarbeitete Version für IPS 4.3 und höher  
+---
 
-Version 1.0:  
- - Erstes offizielles Release  
+```php
+bool BVIP_PTZSetPreset(integer $InstanzID, integer $Preset);
+```
 
-## 9. Lizenz
+Speichert die aktuelle Position als Preset `$Preset` (1–99).
 
-  IPS-Modul:  
-  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
+```php
+BVIP_PTZSetPreset(12345, 1);
+```
+
+---
+
+```php
+bool BVIP_RequestName(integer $InstanzID);
+```
+
+Übernimmt den im Gerät hinterlegten Namen des Videokanals als Namen der Instanz.
+
+```php
+BVIP_RequestName(12345);
+```
+
+---
+
+```php
+bool BVIP_SetName(integer $InstanzID, string $Name, string $Ident);
+```
+
+Schreibt `$Name` als Namen des Videokanals in das Gerät. `$Ident` hat hier keine Bedeutung (leerer Text). Ist „Instanz automatisch umbenennen“ aktiv, erhält auch die Instanz diesen Namen.
+
+```php
+BVIP_SetName(12345, 'Haustür', '');
+```
+
+---
+
+## 8. Aktionen
+
+**Grundsätzlich können alle bedienbaren Statusvariablen als Ziel einer [`Aktion`](https://www.symcon.de/service/dokumentation/konzepte/automationen/ablaufplaene/aktionen/) mit `Auf Wert schalten` angesteuert werden, so dass hier keine speziellen Aktionen benutzt werden müssen.**
+
+Diese Instanz hat keine bedienbaren Statusvariablen.
+
+## 9. Anhang
+
+### 1. Changelog
+
+Siehe [Changelog der Library](../README.md#2-changelog).
+
+### 2. Spenden
+
+Schenkungen als Unterstützung für den Autor werden hier akzeptiert:  
+
+[![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](https://paypal.me/Nall4chan)  
+
+## 10. Lizenz
+
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

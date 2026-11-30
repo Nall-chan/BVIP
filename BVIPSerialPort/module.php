@@ -11,35 +11,42 @@ require_once __DIR__ . '/../libs/BVIPBase.php';
  * @package       BVIP
  * @file          module.php
  * @author        Michael Tröger <nall4chan@gmail.com>
- * @copyright     2020 Michael Tröger
+ * @copyright     2026 Michael Tröger
  * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
- * @version       3.1
+ * @version       3.10
  *
  */
 
 /**
- * BVIPSerialPort Klasse implementiert einen Splitter für den seriellen Anschluss.
- * Erweitert BVIPBase.
- *
- * @author        Michael Tröger <nall4chan@gmail.com>
- * @copyright     2020 Michael Tröger
- * @license       https://creativecommons.org/licenses/by-nc-sa/4.0/ CC BY-NC-SA 4.0
- *
- * @version       3.1
- *
- * @example <b>Ohne</b>
+ * BVIPSerialPort: Serielle Schnittstelle des Geräts als I/O für andere Instanzen (transparente Daten).
  */
 class BVIPSerialPort extends BVIPBase
 {
+    /** Datenpaket „Simple“ (RX) an die Kinder */
+    private const ToChildren = '{018EF6B5-AB94-40C6-AA53-46943E824ACF}';
+    /** Eigenschaften */
+    private const PropertyNumber = 'Number';
+    /** Einstellungen des Ports: Eigenschaft => [RCP-Tag, Datentyp, Beschreibung des Fehlers] */
+    private const PortSettings = [
+        'Speed'      => [RCPTag::TAG_SERIAL_PORT_RATE, RCPDataType::RCP_T_DWORD, 'Set baud rate'],
+        'Bits'       => [RCPTag::TAG_SERIAL_PORT_BITS, RCPDataType::RCP_T_OCTET, 'Set data bits'],
+        'StopBits'   => [RCPTag::TAG_SERIAL_PORT_STBITS, RCPDataType::RCP_T_OCTET, 'Set stop bits'],
+        'Par'        => [RCPTag::TAG_SERIAL_PORT_PAR, RCPDataType::RCP_T_OCTET, 'Set parity'],
+        'Mode'       => [RCPTag::TAG_SERIAL_PORT_MODE_VAL, RCPDataType::RCP_T_OCTET, 'Set RS232/RS485 mode'],
+        'HalfDuplex' => [RCPTag::TAG_SERIAL_PORT_HD_MODE_VAL, RCPDataType::RCP_T_OCTET, 'Set duplex mode']
+    ];
+    /** Kopf der transparenten Daten beim Senden */
+    private const TransparentHeader = "\x00\x00\xff\xff";
+
     protected static $RCPTags = [RCPTag::TAG_TRANSFER_TRANSPARENT_DATA];
 
     /**
      * Interne Funktion des SDK.
      */
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
-        $this->RegisterPropertyInteger('Number', 1);
+        $this->RegisterPropertyInteger(self::PropertyNumber, 1);
         $this->RegisterPropertyInteger('Speed', 9600);
         $this->RegisterPropertyInteger('Bits', 8);
         $this->RegisterPropertyInteger('StopBits', 1);
@@ -51,174 +58,114 @@ class BVIPSerialPort extends BVIPBase
     /**
      * Interne Funktion des SDK.
      */
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
         if (IPS_GetKernelRunlevel() != KR_READY) {
             return;
         }
-
         if ($this->HasActiveParent()) {
             $this->IOChangeState(IS_ACTIVE);
         }
     }
 
-    public function GetConfigurationForm()
+    /**
+     * Interne Funktion des SDK.
+     */
+    public function GetConfigurationForm(): string
     {
-        $Ports = @$this->GetNbrOfSerialPorts();
+        $Form = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
+        $Ports = $this->GetNbrOfSerialPorts();
         if ($Ports == 0) {
-            // Statusliste aus form.json behalten, damit der Fehlerstatus im Formular erklärt wird
-            $data = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
+            // Statusliste behalten, damit der Fehlerstatus im Formular erklärt wird
             return json_encode([
                 'elements' => [['type' => 'Label', 'caption' => 'Device has no serial port!']],
-                'status'   => $data['status']
+                'status'   => $Form['status']
             ]);
-        } else {
-            $data = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
-            $Options = [];
-            for ($Port = 1; $Port <= $Ports; $Port++) {
-                $Options[] = ['caption' => 'COM' . $Port, 'value' => $Port];
-            }
-            $data['elements'][0]['options'] = $Options;
-
-            return json_encode($data);
         }
+        $Options = [];
+        for ($Port = 1; $Port <= $Ports; $Port++) {
+            $Options[] = ['caption' => 'COM' . $Port, 'value' => $Port];
+        }
+        $Form['elements'][0]['options'] = $Options;
+        return json_encode($Form);
     }
 
-    public function ForwardData($JSONString)
+    /**
+     * Interne Funktion des SDK. Daten der Kinder an die serielle Schnittstelle senden.
+     */
+    public function ForwardData(string $JSONString): string
     {
-        $ForwardData = json_decode($JSONString);
-        $Payload = utf8_decode($ForwardData->Buffer);
+        $Data = json_decode($JSONString, true);
         $RCPData = new RCPData();
         $RCPData->Tag = RCPTag::TAG_TRANSFER_TRANSPARENT_DATA;
         $RCPData->DataType = RCPDataType::RCP_P_OCTET;
         $RCPData->RW = RCPReadWrite::RCP_DO_WRITE;
-        $RCPData->Num = $this->ReadPropertyInteger('Number');
-        $RCPData->Payload = "\x00\x00\xff\xff" . $Payload;
-        $RCPReplyData = $this->Send($RCPData);
-        /* @var $RCPReplyData RCPData */
-        if ($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) {
-            if ($RCPReplyData->Payload[0] != chr(0x01)) {
-                trigger_error($this->InstanceID . ':' . 'Access denied to SerialPort', E_USER_NOTICE);
-
-                return false;
-            }
-
-            return true;
+        $RCPData->Num = $this->ReadPropertyInteger(self::PropertyNumber);
+        $RCPData->Payload = self::TransparentHeader . (string) hex2bin((string) $Data['Buffer']); // IPSModuleStrict: hex-kodiert
+        $Reply = $this->Send($RCPData);
+        if ($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) {
+            $this->EchoRCPError('Write data to serial port', $Reply);
+            return '';
         }
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) {
-            trigger_error($this->InstanceID . ':' . 'Error Write Data to SerialPort - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
+        if (substr((string) $Reply->Payload, 0, 1) != "\x01") {
+            echo $this->Translate('Access to the serial port denied.') . PHP_EOL;
+            return '';
         }
-
-        return false;
+        return '';
     }
 
-    protected function IOChangeState($State)
+    /**
+     * Ohne Funktion, die serielle Schnittstelle hat keinen Zustand (Instanz-Funktion BVIP_RequestState).
+     */
+    public function RequestState(): bool
+    {
+        return true;
+    }
+
+    protected function IOChangeState(int $State): void
     {
         parent::IOChangeState($State);
-        if ($State == IS_ACTIVE) {
-            if ($this->GetNbrOfSerialPorts() >= $this->ReadPropertyInteger('Number')) {
-                $this->SetStatus(IS_ACTIVE);
-                $this->ConfigAndOpenPort();
-            } else {
-                $this->SetStatus(IS_EBASE + 2);
-                trigger_error($this->InstanceID . ':' . $this->Translate('Port not valid.'), E_USER_NOTICE);
-            }
-        }
-    }
-
-    protected function ConfigAndOpenPort()
-    {
-        $Result = true;
-        $RCPData = new RCPData();
-        $RCPData->Tag = RCPTag::TAG_SERIAL_PORT_APP_VAL;
-        $RCPData->DataType = RCPDataType::RCP_T_OCTET;
-        $RCPData->RW = RCPReadWrite::RCP_DO_WRITE;
-        $RCPData->Num = $this->ReadPropertyInteger('Number');
-        $RCPData->Payload = 0xff;
-        $RCPReplyData = $this->Send($RCPData);
-        /* @var $RCPReplyData RCPData */
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_NO_ERROR) {
-            if (($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) && ($RCPReplyData->Error != RCPError::RCP_ERROR_NO_ERROR)) {
-                trigger_error($this->InstanceID . ':' . 'Error Set Serial Port to transparent - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-            }
-            $Result = false;
-        }
-
-        $RCPData->Tag = RCPTag::TAG_SERIAL_PORT_RATE;
-        $RCPData->DataType = RCPDataType::RCP_T_DWORD;
-        $RCPData->Payload = $this->ReadPropertyInteger('Speed');
-        $RCPReplyData = $this->Send($RCPData);
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_NO_ERROR) {
-            if (($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) && ($RCPReplyData->Error != RCPError::RCP_ERROR_NO_ERROR)) {
-                trigger_error($this->InstanceID . ':' . 'Error Set Serial Port Baudrate - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-            }
-            $Result = false;
-        }
-        $RCPData->Tag = RCPTag::TAG_SERIAL_PORT_BITS;
-        $RCPData->DataType = RCPDataType::RCP_T_OCTET;
-        $RCPData->Payload = $this->ReadPropertyInteger('Bits');
-        $RCPReplyData = $this->Send($RCPData);
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_NO_ERROR) {
-            if (($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) && ($RCPReplyData->Error != RCPError::RCP_ERROR_NO_ERROR)) {
-                trigger_error($this->InstanceID . ':' . 'Error Set Serial Port Databits - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-            }
-            $Result = false;
-        }
-        $RCPData->Tag = RCPTag::TAG_SERIAL_PORT_STBITS;
-        $RCPData->Payload = $this->ReadPropertyInteger('StopBits');
-        $RCPReplyData = $this->Send($RCPData);
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_NO_ERROR) {
-            if (($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) && ($RCPReplyData->Error != RCPError::RCP_ERROR_NO_ERROR)) {
-                trigger_error($this->InstanceID . ':' . 'Error Set Serial Port Stopbits - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-            }
-            $Result = false;
-        }
-        $RCPData->Tag = RCPTag::TAG_SERIAL_PORT_PAR;
-        $RCPData->Payload = $this->ReadPropertyInteger('Par');
-        $RCPReplyData = $this->Send($RCPData);
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_NO_ERROR) {
-            if (($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) && ($RCPReplyData->Error != RCPError::RCP_ERROR_NO_ERROR)) {
-                trigger_error($this->InstanceID . ':' . 'Error Set Serial Port Parity - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-            }
-            $Result = false;
-        }
-        $RCPData->Tag = RCPTag::TAG_SERIAL_PORT_MODE_VAL;
-        $RCPData->Payload = $this->ReadPropertyInteger('Mode');
-        $RCPReplyData = $this->Send($RCPData);
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_NO_ERROR) {
-            if (($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) && ($RCPReplyData->Error != RCPError::RCP_ERROR_NO_ERROR)) {
-                trigger_error($this->InstanceID . ':' . 'Error Set Serial Port RS232/485 mode - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-            }
-            $Result = false;
-        }
-        $RCPData->Tag = RCPTag::TAG_SERIAL_PORT_HD_MODE_VAL;
-        $RCPData->Payload = $this->ReadPropertyInteger('HalfDuplex');
-        $RCPReplyData = $this->Send($RCPData);
-        if ($RCPReplyData->Error != RCPError::RCP_ERROR_NO_ERROR) {
-            if (($RCPReplyData->Error != RCPError::RCP_ERROR_SEND_ERROR) && ($RCPReplyData->Error != RCPError::RCP_ERROR_NO_ERROR)) {
-                trigger_error($this->InstanceID . ':' . 'Error Set Serial Port Duplex mode - ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)), E_USER_NOTICE);
-            }
-            $Result = false;
-        }
-
-        return $Result;
-    }
-
-    protected function DecodeRCPEvent(RCPData $RCPData)
-    {
-        if ($RCPData->Num != $this->ReadPropertyInteger('Number')) {
+        if ($State != IS_ACTIVE) {
             return;
         }
-
-        $SendData = new stdClass();
-        $SendData->DataID = '{018EF6B5-AB94-40C6-AA53-46943E824ACF}';
-        $SendData->Buffer = utf8_encode($RCPData->Payload);
-        $this->SendDataToChildren(json_encode($SendData));
+        if ($this->GetNbrOfSerialPorts() < $this->ReadPropertyInteger(self::PropertyNumber)) {
+            // Der Hinweis steht über Status 202 im Formular
+            $this->SetStatus(IS_EBASE + 2);
+            return;
+        }
+        $this->SetStatus(IS_ACTIVE);
+        $this->ConfigAndOpenPort();
     }
 
-    protected function RequestState()
+    protected function DecodeRCPEvent(RCPData $RCPData): void
     {
+        if ($RCPData->Num != $this->ReadPropertyInteger(self::PropertyNumber)) {
+            return;
+        }
+        $this->SendDataToChildren(json_encode(['DataID' => self::ToChildren, 'Buffer' => bin2hex((string) $RCPData->Payload)]));
+    }
+
+    /**
+     * Schaltet den Port auf transparente Daten und überträgt die Einstellungen.
+     */
+    private function ConfigAndOpenPort(): bool
+    {
+        $Settings = ['' => [RCPTag::TAG_SERIAL_PORT_APP_VAL, RCPDataType::RCP_T_OCTET, 'Set serial port to transparent']] + self::PortSettings;
+        foreach ($Settings as $Property => [$Tag, $DataType, $Context]) {
+            $RCPData = new RCPData();
+            $RCPData->Tag = $Tag;
+            $RCPData->DataType = $DataType;
+            $RCPData->RW = RCPReadWrite::RCP_DO_WRITE;
+            $RCPData->Num = $this->ReadPropertyInteger(self::PropertyNumber);
+            $RCPData->Payload = ($Property === '') ? 0xff : $this->ReadPropertyInteger($Property);
+            $Reply = $this->Send($RCPData);
+            if ($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) {
+                $this->EchoRCPError($Context, $Reply);
+                return false; // keine Folgeanfragen, damit keine Doppelmeldungen entstehen
+            }
+        }
+        return true;
     }
 }
 

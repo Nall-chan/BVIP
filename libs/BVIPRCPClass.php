@@ -808,7 +808,14 @@ class RCPError
     }
 }
 
-class RCPData
+/**
+ * Binäre Daten für die Debug-Ausgabe (wie die Debug-Ansicht von Symcon: „hex 01 02 …“).
+ */
+function BVIPDebugHex(string $Data): string
+{
+    return ($Data === '') ? '' : 'hex ' . strtoupper(implode(' ', str_split(bin2hex($Data), 2)));
+}
+class RCPData implements IteratorAggregate
 {
     /**
      * toSplitter.
@@ -852,22 +859,66 @@ class RCPData
      */
     public $Error = RCPError::RCP_ERROR_NO_ERROR;
 
-    public function FromJSONString($JSONString)
+    /**
+     * Lesbare Felder für die Debug-Ausgabe (DebugHelper durchläuft Objekte per foreach).
+     */
+    public function getIterator(): Iterator
     {
-        $Data = json_decode($JSONString);
-        if (property_exists($Data, 'Method')) {
-            return $Data->Method;
+        $Payload = $this->Payload;
+        if (is_bool($Payload)) {
+            $Payload = $Payload ? 'TRUE' : 'FALSE';
+        } elseif (is_string($Payload) && (($this->DataType == RCPDataType::RCP_P_OCTET) || !mb_check_encoding($Payload, 'UTF-8'))) {
+            $Payload = BVIPDebugHex($Payload);
         }
-        /* @var $Data RCPData */
-        $this->DataType = $Data->DataType;
-        $this->Num = $Data->Num;
-        $this->Tag = $Data->Tag;
-        $this->RW = $Data->RW;
-        $this->Payload = $Data->Payload;
+        return new ArrayIterator([
+            'Tag'      => RCPTag::ToString($this->Tag),
+            'DataType' => RCPDataType::ToString($this->DataType),
+            'RW'       => RCPReadWrite::ToString($this->RW),
+            'Number'   => $this->Num,
+            'Error'    => RCPError::ToString($this->Error),
+            'Payload'  => (string) $Payload
+        ]);
+    }
+
+    /**
+     * JSON für den Datenaustausch zwischen Splitter und Kindern.
+     * String-Payloads (auch binäre) werden hex-kodiert, da JSON und Rückgabewerte gültiges UTF-8 sein müssen.
+     */
+    public function ToJSONString(string $DataID): string
+    {
+        $IsString = is_string($this->Payload);
+        return json_encode([
+            'DataID'     => $DataID,
+            'Tag'        => $this->Tag,
+            'DataType'   => $this->DataType,
+            'RW'         => $this->RW,
+            'Num'        => $this->Num,
+            'Error'      => $this->Error,
+            'PayloadHex' => $IsString,
+            'Payload'    => $IsString ? bin2hex($this->Payload) : $this->Payload
+        ]);
+    }
+
+    /**
+     * Gegenstück zu ToJSONString.
+     *
+     * @return bool False, wenn der JSON-String kein RCPData enthält.
+     */
+    public function FromJSONString(string $JSONString): bool
+    {
+        $Data = json_decode($JSONString, true);
+        if (!is_array($Data) || !array_key_exists('Tag', $Data)) {
+            return false;
+        }
+        $this->Tag = (int) $Data['Tag'];
+        $this->DataType = (int) $Data['DataType'];
+        $this->RW = (int) $Data['RW'];
+        $this->Num = (int) $Data['Num'];
+        $this->Error = (int) ($Data['Error'] ?? RCPError::RCP_ERROR_NO_ERROR);
+        $this->Payload = ($Data['PayloadHex'] ?? false) ? (string) hex2bin((string) $Data['Payload']) : $Data['Payload'];
         unset($this->DataID);
         return true;
     }
-
     public function FromRCPFrame(RCPFrame $RCPFrame)
     {
         $this->Tag = $RCPFrame->Tag;
@@ -928,7 +979,7 @@ class RCPData
     }
 }
 
-class RCPFrame
+class RCPFrame implements IteratorAggregate
 {
     /**
      * @var RCPTag
@@ -994,20 +1045,21 @@ class RCPFrame
                     break;
 
                 case RCPDataType::RCP_T_OCTET:
-                    $this->Payload = chr($Data->Payload);
+                    // Lesebefehle haben keine Payload: wie bisher als 0 senden (strict_types verbietet chr(''))
+                    $this->Payload = chr((int) $Data->Payload & 0xFF);
                     break;
                 case RCPDataType::RCP_T_WORD:
-                    $this->Payload = pack('n', $Data->Payload);
+                    $this->Payload = pack('n', (int) $Data->Payload);
                     break;
                 case RCPDataType::RCP_T_INT:
                 case RCPDataType::RCP_T_DWORD:
-                    $this->Payload = pack('N', $Data->Payload);
+                    $this->Payload = pack('N', (int) $Data->Payload);
                     break;
                 case RCPDataType::RCP_P_STRING:
-                    $this->Payload = $Data->Payload . chr(0);
+                    $this->Payload = (string) $Data->Payload . chr(0);
                     break;
                 case RCPDataType::RCP_P_UNICODE:
-                    $this->Payload = mb_convert_encoding($Data->Payload, 'UTF-16', 'UTF-8') . chr(0) . chr(0);
+                    $this->Payload = mb_convert_encoding((string) $Data->Payload, 'UTF-16', 'UTF-8') . chr(0) . chr(0);
                     break;
 
                 case RCPDataType::RCP_P_OCTET:
@@ -1030,11 +1082,30 @@ class RCPFrame
         }
     }
 
+    /**
+     * Lesbare Felder für die Debug-Ausgabe (DebugHelper durchläuft Objekte per foreach).
+     */
+    public function getIterator(): Iterator
+    {
+        return new ArrayIterator([
+            'Action'       => RCPAction::ToString($this->Action),
+            'Tag'          => RCPTag::ToString($this->Tag),
+            'Continuation' => $this->Continuation ? 'TRUE' : 'FALSE',
+            'SessionId'    => BVIPDebugHex((string) $this->SessionID),
+            'ClientId'     => BVIPDebugHex((string) $this->ClientID),
+            'Reserved'     => (string) $this->Reserved,
+            'DataType'     => RCPDataType::ToString($this->DataType),
+            'RW'           => RCPReadWrite::ToString($this->RW),
+            'Number'       => $this->Num,
+            'Payload'      => BVIPDebugHex((string) $this->Payload)
+        ]);
+    }
+
     public function ToJSONStringForIO()
     {
         $SendData = new stdClass();
         $SendData->DataID = '{79827379-F36E-4ADA-8A95-5F8D1DC92FA9}';
-        $SendData->Buffer = utf8_encode($this->EncodeFrame());
+        $SendData->Buffer = bin2hex($this->EncodeFrame()); // IPSModuleStrict: Buffer zum IO hex-kodiert
 
         return json_encode($SendData);
     }

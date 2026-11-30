@@ -64,7 +64,20 @@
             "Size of the controls": "Größe der Bedienelemente",
             "Opacity": "Deckkraft",
             "Preset buttons (0 = none)": "Preset-Tasten (0 = keine)",
-            "No media object for the stream. Please enable RTSP or MJPEG.": "Kein Medienobjekt für den Stream. Bitte RTSP oder MJPEG aktivieren."
+            "No media object for the stream. Please enable RTSP or MJPEG.": "Kein Medienobjekt für den Stream. Bitte RTSP oder MJPEG aktivieren.",
+            "Invalid Ident": "Ungültiger Ident",
+            "Read name of video line": "Name des Videokanals lesen",
+            "Write name of video line": "Name des Videokanals schreiben",
+            "Read number": "Anzahl lesen",
+            "Read state": "Zustand lesen",
+            "Read name": "Name lesen",
+            "Write name": "Name schreiben",
+            "Stream": "Stream",
+            "Stream 1": "Stream 1",
+            "Stream 2": "Stream 2",
+            "px": "px",
+            "invalid ClientId2": "ungültige ClientId2",
+            "invalid ClientId": "ungültige ClientId"
         }
     }
 }

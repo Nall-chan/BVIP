@@ -36,7 +36,28 @@
             "The selected video line does not exist on this device.": "Den gewählten Videokanal gibt es an diesem Gerät nicht.",
             "Video line": "Videokanal",
             "none": "keine",
-            "Rename instance automatically": "Instanz automatisch umbenennen"
+            "Rename instance automatically": "Instanz automatisch umbenennen",
+            "Invalid Ident": "Ungültiger Ident",
+            "Instance has no active parent.": "Die Instanz hat keine aktive übergeordnete Instanz.",
+            "Motion": "Bewegung",
+            "Global change": "Globale Änderung",
+            "Signal too bright": "Signal zu hell",
+            "Signal too dark": "Signal zu dunkel",
+            "Signal too noisy": "Signal zu verrauscht",
+            "Signal too blurry": "Signal zu unscharf",
+            "Signal loss": "Signalverlust",
+            "Reference image check failed": "Referenzbildprüfung fehlgeschlagen",
+            "Invalid configuration": "Ungültige Konfiguration",
+            "Read video analysis alarms": "Alarme der Videoanalyse lesen",
+            "Read names of video analysis tasks": "Namen der Videoanalyse-Aufgaben lesen",
+            "Read name of video line": "Name des Videokanals lesen",
+            "Write name of video line": "Name des Videokanals schreiben",
+            "Read number": "Anzahl lesen",
+            "Read state": "Zustand lesen",
+            "Read name": "Name lesen",
+            "Write name": "Name schreiben",
+            "invalid ClientId2": "ungültige ClientId2",
+            "invalid ClientId": "ungültige ClientId"
         }
     }
 }

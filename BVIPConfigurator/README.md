@@ -1,11 +1,12 @@
-[![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
-[![Version](https://img.shields.io/badge/Modul%20Version-3.00-blue.svg)]()
+[![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
+[![Version](https://img.shields.io/badge/Modul%20Version-3.10-blue.svg)]()
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
-[![Version](https://img.shields.io/badge/Symcon%20Version-5.1%20%3E-green.svg)](https://www.symcon.de/forum/threads/30857-IP-Symcon-5-1-%28Stable%29-Changelog)
+[![Version](https://img.shields.io/badge/Symcon%20Version-9.0%20%3E-green.svg)](https://www.symcon.de/de/service/dokumentation/)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
 
-# BVIP Configurator <!-- omit in toc -->
-**todo**  
+# BVIP Konfigurator <!-- omit in toc -->
+
+Legt die Instanzen eines Bosch Video IP Geräts an.
 
 ## Dokumentation <!-- omit in toc -->
 
@@ -13,88 +14,76 @@
 
 - [1. Funktionsumfang](#1-funktionsumfang)
 - [2. Voraussetzungen](#2-voraussetzungen)
-- [3. Installation](#3-installation)
-- [4. Einrichten der Instanzen in IP-Symcon](#4-einrichten-der-instanzen-in-ip-symcon)
-- [5. Statusvariablen und Profile](#5-statusvariablen-und-profile)
-- [6. WebFront](#6-webfront)
+- [3. Software-Installation](#3-software-installation)
+- [4. Einrichten der Instanzen in Symcon](#4-einrichten-der-instanzen-in-symcon)
+- [5. Statusvariablen](#5-statusvariablen)
+- [6. Visualisierung](#6-visualisierung)
+  - [Kachel Visualisierung](#kachel-visualisierung)
+  - [WebFront Visualisierung](#webfront-visualisierung)
 - [7. PHP-Befehlsreferenz](#7-php-befehlsreferenz)
-- [8. Anhang](#8-anhang)
-- [9. Lizenz](#9-lizenz)
+- [8. Aktionen](#8-aktionen)
+- [9. Anhang](#9-anhang)
+  - [1. Changelog](#1-changelog)
+  - [2. Spenden](#2-spenden)
+- [10. Lizenz](#10-lizenz)
 
 ## 1. Funktionsumfang
 
+- Listet je nach Fähigkeiten des Geräts die möglichen Instanzen: Kamera-Ereignisse, Kamerabilder und Videoanalyse je Videokanal, serielle Ports, Eingänge, Relais, virtuelle Eingänge und Health.
+- Neue Instanzen werden mit dem Splitter dieses Konfigurators verbunden.
 
 ## 2. Voraussetzungen
 
- - IPS 5.1 oder höher
+- Symcon 9.0 oder höher
+- Bosch Video IP Gerät (Kamera, Encoder, Decoder, VRM) mit RCP+
 
-## 3. Installation
+## 3. Software-Installation
 
-**IPS 5.1:**  
-   Bei privater Nutzung:
-     Über den 'Module-Store' in IPS.  
-   **Bei kommerzieller Nutzung (z.B. als Errichter oder Integrator) wenden Sie sich bitte an den Autor.**  
+Die Library „BOSCH Video Library“ wird über den Module Store installiert.  
+**Bei kommerzieller Nutzung (z.B. als Errichter oder Integrator) wenden Sie sich bitte an den Autor.**
 
-## 4. Einrichten der Instanzen in IP-Symcon
+## 4. Einrichten der Instanzen in Symcon
 
-Eine einfache Einrichtung ist über den Konfigurator [BVIP Konfigurator](../../BVIPConfigurator/readme.md) möglich.  
-Bei der manuellen Einrichtung ist die Instanz im Dialog 'Instanz hinzufügen' unter dem Hersteller 'BOSCH' zu finden.  
-![Instanz hinzufügen](imgs/add.png)  
+Der Konfigurator wird am einfachsten über die [BVIP Discovery](../BVIPDiscovery/README.md) angelegt. Er benötigt einen aktiven [BVIP Splitter](../BVIPSplitter/README.md); ohne Verbindung zeigt das Formular einen Hinweis.
 
-**Konfigurationsseite:**  
-![Instanz hinzufügen](imgs/conf.png)  
+Die Instanz hat keine Eigenschaften.
 
-| Name  | Eigenschaft |  Typ  | Standardwert | Funktion |
-| :---: | :---------: | :---: | :----------: | :------: |
+## 5. Statusvariablen
 
+Die Instanz legt keine Statusvariablen an.
 
-## 5. Statusvariablen und Profile
+## 6. Visualisierung
 
-Folgende Statusvariablen werden automatisch angelegt.  
-**Statusvariablen allgemein:**  
+### Kachel Visualisierung
 
-| Name  |  Typ  | Ident | Beschreibung |
-| :---: | :---: | :---: | :----------: |
+Die Instanz hat keine eigene Darstellung.
 
-**Profile**:
+### WebFront Visualisierung
 
-| Name  |  Typ  | verwendet von Statusvariablen |
-| :---: | :---: | :---------------------------: |
-
-
-## 6. WebFront
-
-Die direkte Darstellung im WebFront ist möglich, es wird aber empfohlen mit Links zu arbeiten.  
-![WebFront Beispiel](imgs/wf1.png)  
-
+Die Instanz hat keine eigene Darstellung.
 
 ## 7. PHP-Befehlsreferenz
 
-Für alle Befehle gilt:  
-Tritt ein Fehler auf, wird eine Warnung erzeugt.  
-Dies gilt auch wenn ein übergebender Wert für einen Parameter nicht gültig ist, oder außerhalb seines zulässigen Bereiches liegt.  
+Die Instanz hat keine eigenen Befehle.
 
-```php
-string BVIP_RequestState(int $InstanzID, string $Ident)
-```
+## 8. Aktionen
 
----
+**Grundsätzlich können alle bedienbaren Statusvariablen als Ziel einer [`Aktion`](https://www.symcon.de/service/dokumentation/konzepte/automationen/ablaufplaene/aktionen/) mit `Auf Wert schalten` angesteuert werden, so dass hier keine speziellen Aktionen benutzt werden müssen.**
 
+Diese Instanz hat keine bedienbaren Statusvariablen.
 
-## 8. Anhang
+## 9. Anhang
 
-**Changelog:**  
+### 1. Changelog
 
-Version 3.0:  
- - Release für IPS 5.1 und den Module-Store  
- 
-Version 2.0:  
- - Komplett überarbeitete Version für IPS 4.3 und höher  
+Siehe [Changelog der Library](../README.md#2-changelog).
 
-Version 1.0:  
- - Erstes offizielles Release  
+### 2. Spenden
 
-## 9. Lizenz
+Schenkungen als Unterstützung für den Autor werden hier akzeptiert:  
 
-  IPS-Modul:  
-  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
+[![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](https://paypal.me/Nall4chan)  
+
+## 10. Lizenz
+
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

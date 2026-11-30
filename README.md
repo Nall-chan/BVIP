@@ -92,6 +92,8 @@ Version 3.10:
 > - Cam Images: Die HTMLBox-Variable und der Medientyp HTTP / h.26x entfallen. Stattdessen gibt es je ein Medienobjekt für RTSP (H.264, Kachel-Visualisierung) und MJPEG (HTTP, klassisches WebFront), einzeln wählbar. Die bisherigen Objekte `IMAGE` und `STREAM` werden nicht mehr aktualisiert und können gelöscht werden.
 > - Cam Images und Cam Replay: Die Option „Benutze Authentifizierung“ entfällt. Die Zugangsdaten werden immer aus dem Splitter übernommen und stehen nur im Medienobjekt.
 > - Konfigurator: Neue Instanzen werden mit dem Splitter des Konfigurators verbunden und ohne eigene Kategorie in der Wurzel angelegt. Splitter und Client Socket legt die Discovery an.
+> - Fehler melden die Befehle jetzt als Warnung mit verständlichem Text und geben `false` zurück (bisher Hinweis mit Instanz-ID, Datei und Zeile). Die Befehle `BVIP_KeepAlive` (intern) und `BVIP_GetCapability` (Konfigurator) entfallen.
+> - Health: Fehler der zyklischen Abfrage stehen nur noch im Debug; ein manueller Aufruf von `BVIP_RequestState` meldet sie weiterhin.
 
 **Neue Funktionen**  
  - Splitter: RCP+ auch über HTTP oder HTTPS (Webserver des Gerätes), einschließlich Ereignissen. Protokoll, Port und Zertifikatsprüfung sind einstellbar  
@@ -107,6 +109,9 @@ Version 3.10:
  - Kamera-Instanzen, Video-Analyse und SerialPort zeigen im Formular an, wenn der gewählte Videokanal bzw. Port am Gerät nicht existiert  
  - `BVIP_SetName` benennt die Instanz bzw. Variable in Symcon nur noch um, wenn das Umbenennen aktiviert ist  
  - Passwort und Anmeldedaten erscheinen nicht mehr in den Debug-Ausgaben  
+ - Neue Statusvariablen erhalten verständliche, übersetzte Namen (z. B. „Bewegung“, „Temperatur 1“, „CPU 1 Last“); vorhandene Variablen behalten ihren Namen  
+ - Health und Cam Replay: Netzwerkverbindung und Steuerung nutzen Darstellungen statt der Variablenprofile `BVIP.LinkState` und `BVIP.ReplayControl` (die alten Profile werden gelöscht, sobald keine Variable sie mehr nutzt)  
+ - Cam Events und Video-Analyse lesen ihren Zustand beim Verbinden sofort  
 
 **Fehlerbehebungen**  
  - `BVIP_SetName` schrieb einen leeren Namen in das Gerät  
