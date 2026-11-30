@@ -21,6 +21,8 @@ class PresentationTest extends TestCase
             'Number (Float)'        => [BVIPPresentation::Number(' °C', 1, 'temperature-half'), VARIABLETYPE_FLOAT],
             'Percent (Integer)'     => [BVIPPresentation::Percent('microchip'), VARIABLETYPE_INTEGER],
             'Text (String)'         => [BVIPPresentation::Text('microchip'), VARIABLETYPE_STRING],
+            'Alert inverted'        => [BVIPPresentation::Alert('OK', 'CPU', true), VARIABLETYPE_BOOLEAN],
+            'State (Boolean)'       => [BVIPPresentation::State('Off', 'On'), VARIABLETYPE_BOOLEAN],
             'Switch (Boolean)'      => [BVIPPresentation::SwitchOnOff(), VARIABLETYPE_BOOLEAN],
             'Enumeration (Integer)' => [BVIPPresentation::Enumeration([0 => 'A', 1 => 'B']), VARIABLETYPE_INTEGER]
         ];
@@ -53,6 +55,19 @@ class PresentationTest extends TestCase
                     $this->assertSame([], array_diff(array_keys($Option), $OptionFields), 'unbekannte Felder in OPTIONS');
                 }
             }
+        }
+    }
+
+    public function testAlertCaptions(): void
+    {
+        // Alarm (rot) bei true, mit $AlarmOnFalse bei false
+        foreach ([false => [true, false], true => [false, true]] as $AlarmOnFalse => [$AlarmValue, $OkValue]) {
+            $Options = json_decode(BVIPPresentation::Alert('OK', 'Alarm', (bool) $AlarmOnFalse)['OPTIONS'], true);
+            $Captions = array_column($Options, 'Caption', 'Value');
+            $Colors = array_column($Options, 'ColorActive', 'Value');
+            $this->assertSame('Alarm', $Captions[(int) $AlarmValue]);
+            $this->assertSame('OK', $Captions[(int) $OkValue]);
+            $this->assertTrue($Colors[(int) $AlarmValue]);
         }
     }
 

@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/BVIPRCPClass.php';
 require_once __DIR__ . '/BVIPPTZ.php';
+require_once __DIR__ . '/BVIPVCA.php';
 
 foreach ([
     'DebugHelper'           => 'DebugHelper',
@@ -49,6 +50,7 @@ class BVIPGUID
     public const ClientSocket = '{3CFF0FD9-E306-41DB-9B5A-9D06D38576C3}';
     public const CamEvents = '{5E82180C-E0AD-489B-BFFB-BA2F9653CD4A}';
     public const CamImages = '{9CD9975F-D6DF-4287-956D-53C65B8675F3}';
+    public const CamReplay = '{95A5679D-1FBE-4ABC-9039-4D98802D337C}';
     public const VidProc = '{6A046B86-C098-4A96-9038-800AE0BBFA10}';
     public const SerialPort = '{CBEA6475-2EE1-4EC7-85F0-0B042FED87BB}';
     public const Inputs = '{1DC90109-FBDD-4F5B-8E29-5E95B8029F20}';
@@ -109,12 +111,13 @@ class BVIPPresentation
      *
      * @param string $CaptionOk    Beschriftung für false (bereits übersetzt).
      * @param string $CaptionAlarm Beschriftung für true (bereits übersetzt).
+     * @param bool   $AlarmOnFalse false ist der Alarmzustand (z. B. „VCA läuft“).
      */
-    public static function Alert(string $CaptionOk, string $CaptionAlarm): array
+    public static function Alert(string $CaptionOk, string $CaptionAlarm, bool $AlarmOnFalse = false): array
     {
         $Options = [
-            ['Value' => false, 'Caption' => $CaptionOk, 'IconValue' => '', 'IconActive' => false, 'ColorActive' => false, 'ColorValue' => -1, 'ContentColorActive' => false, 'ContentColorValue' => -1],
-            ['Value' => true, 'Caption' => $CaptionAlarm, 'IconValue' => '', 'IconActive' => false, 'ColorActive' => true, 'ColorValue' => self::ColorAlarm, 'ContentColorActive' => false, 'ContentColorValue' => -1]
+            ['Value' => !$AlarmOnFalse, 'Caption' => $CaptionAlarm, 'IconValue' => '', 'IconActive' => false, 'ColorActive' => true, 'ColorValue' => self::ColorAlarm, 'ContentColorActive' => false, 'ContentColorValue' => -1],
+            ['Value' => $AlarmOnFalse, 'Caption' => $CaptionOk, 'IconValue' => '', 'IconActive' => false, 'ColorActive' => false, 'ColorValue' => -1, 'ContentColorActive' => false, 'ContentColorValue' => -1]
         ];
         return ['PRESENTATION' => self::ValuePresentation, 'ICON' => 'circle-exclamation', 'OPTIONS' => json_encode($Options)];
     }
@@ -145,6 +148,21 @@ class BVIPPresentation
     public static function Text(string $Icon = ''): array
     {
         return ['PRESENTATION' => self::ValuePresentation, 'ICON' => $Icon];
+    }
+
+    /**
+     * Darstellung „Wertanzeige“ für einen Zustand ohne Alarmfarbe.
+     *
+     * @param string $CaptionFalse Beschriftung für false (bereits übersetzt).
+     * @param string $CaptionTrue  Beschriftung für true (bereits übersetzt).
+     */
+    public static function State(string $CaptionFalse, string $CaptionTrue): array
+    {
+        $Options = [
+            ['Value' => false, 'Caption' => $CaptionFalse, 'IconValue' => '', 'IconActive' => false, 'ColorActive' => false, 'ColorValue' => -1, 'ContentColorActive' => false, 'ContentColorValue' => -1],
+            ['Value' => true, 'Caption' => $CaptionTrue, 'IconValue' => '', 'IconActive' => false, 'ColorActive' => false, 'ColorValue' => -1, 'ContentColorActive' => false, 'ContentColorValue' => -1]
+        ];
+        return ['PRESENTATION' => self::ValuePresentation, 'OPTIONS' => json_encode($Options)];
     }
 
     /**

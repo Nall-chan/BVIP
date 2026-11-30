@@ -1,13 +1,14 @@
 {
     "id": "{95A5679D-1FBE-4ABC-9039-4D98802D337C}",
-    "name": "RCP Plus Camera Replay",
+    "name": "RCP Plus Camera Recording",
     "type": 3,
     "vendor": "Bosch",
     "aliases": [
         "BVIP Cam Replay",
         "BVIP Camera Replay",
-        "Bosch Video Camera Replay",
-        "iqsight Video Camera Replay"
+        "RCP Plus Camera Replay",
+        "Bosch Video Camera Recording",
+        "iqsight Video Camera Recording"
     ],
     "parentRequirements": [
         "{0E1D027B-E420-4F8E-91E7-59FFA485F8FD}"

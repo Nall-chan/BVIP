@@ -3,15 +3,6 @@
         "de": {
             "Videoline:": "Videokanal:",
             "Read Device": "Gerät auslesen",
-            "MOTION": "Bewegung",
-            "GLOBAL_CHANGE": "Globale Änderung",
-            "SIGNAL_TOO_BRIGHT": "Bild zu hell",
-            "SIGNAL_TOO_DARK": "Bild zu dunkel",
-            "SIGNAL_TOO_NOISY": "Bild verrauscht",
-            "SIGNAL_TOO_BLURRY": "Bild verschwommen",
-            "SIGNAL_LOSS": "Signalverlust",
-            "REFERENCE_IMAGE_FAILED": "Referenzbildvergleich fehlgeschlagen",
-            "INVALID_CONFIGURATION": "Konfiguration ungültig",
             "Videoline not valid.": "Videokanal ungültig.",
             "No active parent": "Keine aktive übergeordnete Instanz",
             "Timeout": "Zeitüberschreitung",
@@ -63,7 +54,25 @@
             "Alarm": "Alarm",
             "RCP Plus Video Analytics": "RCP Plus Videoanalyse",
             "Bosch Video Analytics": "Bosch Video Videoanalyse",
-            "iqsight Video Analytics": "iqsight Video Videoanalyse"
+            "iqsight Video Analytics": "iqsight Video Videoanalyse",
+            "Flame detected": "Flamme erkannt",
+            "Smoke detected": "Rauch erkannt",
+            "Orientation changed": "Ausrichtung geändert",
+            "VCA task %d": "VCA-Task %d",
+            "VCA counter %d": "VCA-Zähler %d",
+            "VCA running": "VCA läuft",
+            "CPU load too high": "CPU-Last zu hoch",
+            "Active VCA profile": "Aktives VCA-Profil",
+            "VCA mode": "VCA-Modus",
+            "Off": "Aus",
+            "Silent VCA": "Stilles VCA",
+            "Profile %d": "Profil %d",
+            "Scheduler": "Zeitplan",
+            "Alarm task script": "Alarm-Task-Skript",
+            "Invalid VCA mode.": "Ungültiger VCA-Modus.",
+            "Set VCA mode": "VCA-Modus setzen",
+            "Reset VCA counters": "VCA-Zähler zurücksetzen",
+            "Read VCA": "VCA lesen"
         }
     }
 }

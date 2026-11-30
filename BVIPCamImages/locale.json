@@ -83,7 +83,9 @@
             "PTZ control (untested)": "PTZ-Steuerung (ungetestet)",
             "The own tile shows the stream with PTZ controls. Without it, the tile visualization shows the media objects of the instance.": "Die eigene Kachel zeigt den Stream mit PTZ-Steuerung. Ohne sie zeigt die Kachel-Visualisierung die Medienobjekte der Instanz.",
             "Show PTZ control in own tile": "PTZ-Steuerung in eigener Kachel anzeigen",
-            "Test PTZ control (according to Bosch documentation)": "PTZ-Steuerung testen (nach Bosch-Dokumentation)"
+            "Test PTZ control (according to Bosch documentation)": "PTZ-Steuerung testen (nach Bosch-Dokumentation)",
+            "The device reports no PTZ for this video line.": "Das Gerät meldet für diesen Videokanal kein PTZ.",
+            "This camera has no PTZ.": "Diese Kamera hat kein PTZ."
         }
     }
 }

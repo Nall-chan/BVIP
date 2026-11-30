@@ -42,6 +42,11 @@ class RCPPlusCameraImages extends BVIPLineBase
     private const VisualizationTypeHTML = 1;
     /** Gültigkeit des Tokens für den Stream über den Proxy von Symcon in Sekunden (wie im ONVIF-Modul) */
     private const StreamTokenLifetime = 900;
+    /** Attribut: PTZ des Videokanals laut Gerät (CONF_PTZ_CONTROLLER_AVAILABLE) */
+    private const AttributePTZ = 'PTZ';
+    private const PTZUnknown = -1;
+    private const PTZNo = 0;
+    private const PTZYes = 1;
     /** Richtungen der Bedienelemente der Kachel => Achse (0 = Pan, 1 = Tilt, 2 = Zoom) und Vorzeichen */
     private const TileDirections = [
         'left'  => [0, -1],
@@ -69,6 +74,7 @@ class RCPPlusCameraImages extends BVIPLineBase
         $this->RegisterPropertyInteger(self::PropertyTileControlSize, 150);
         $this->RegisterPropertyInteger(self::PropertyTileControlOpacity, 70);
         $this->RegisterPropertyInteger(self::PropertyTilePresets, 0);
+        $this->RegisterAttributeInteger(self::AttributePTZ, self::PTZUnknown);
     }
 
     /**
@@ -100,8 +106,14 @@ class RCPPlusCameraImages extends BVIPLineBase
         $Media = [self::PropertyRTSP => self::MediaRTSP, self::PropertyMJPEG => self::MediaMJPEG];
         // Startzustand wie das onChange in form.json: Die Einstellungen der PTZ-Steuerung nur mit eigener Kachel zeigen
         $Tile = $this->ReadPropertyBoolean(self::PropertyTile);
+        // Meldet das Gerät für diesen Kanal kein PTZ, ersetzt ein Hinweis die PTZ-Optionen
+        $NoPTZ = ($this->ReadAttributeInteger(self::AttributePTZ) == self::PTZNo);
         foreach ($Form['elements'] as &$Element) {
             if (($Element['type'] == 'ExpansionPanel') && (($Element['items'][1]['name'] ?? '') == self::PropertyTile)) {
+                if ($NoPTZ) {
+                    $Element['items'] = [['type' => 'Label', 'caption' => 'The device reports no PTZ for this video line.']];
+                    continue;
+                }
                 foreach ($Element['items'][2]['items'] as &$Item) {
                     $Item['visible'] = $Tile;
                 }
@@ -124,6 +136,14 @@ class RCPPlusCameraImages extends BVIPLineBase
             }
         }
         unset($Element);
+        if ($NoPTZ) {
+            foreach ($Form['actions'] as &$Action) {
+                if (($Action['type'] == 'ExpansionPanel') && ($Action['caption'] == 'Test PTZ control (according to Bosch documentation)')) {
+                    $Action['visible'] = false;
+                }
+            }
+            unset($Action);
+        }
         return json_encode($Form);
     }
 
@@ -132,6 +152,11 @@ class RCPPlusCameraImages extends BVIPLineBase
      */
     public function GetVisualizationTile(): string
     {
+        if ($this->ReadAttributeInteger(self::AttributePTZ) == self::PTZNo) {
+            // Kanal ohne PTZ: nur der Stream
+            return str_replace('%%controls%%', '', file_get_contents(__DIR__ . '/tile.html'))
+                . '<script>window.tileData = ' . json_encode($this->GetTileData()) . ';</script>';
+        }
         $Size = min(max($this->ReadPropertyInteger(self::PropertyTileControlSize), 50), 400);
         $Opacity = sprintf('%F', min(max($this->ReadPropertyInteger(self::PropertyTileControlOpacity), 10), 100) / 100);
         $Controls = '<div id="controls">'
@@ -183,6 +208,7 @@ class RCPPlusCameraImages extends BVIPLineBase
             $Url = 'rtsp://' . $Auth . $Host . '?line=' . $Line . '&inst=' . $this->ReadPropertyInteger(self::PropertyStream);
             $this->SetMediaStream(self::MediaRTSP, 'Stream (RTSP)', $Url);
         }
+        $this->ReadPTZAvailable();
         return true;
     }
 
@@ -303,6 +329,10 @@ class RCPPlusCameraImages extends BVIPLineBase
      */
     private function SendBicom(string $Payload): bool
     {
+        if ($this->ReadAttributeInteger(self::AttributePTZ) == self::PTZNo) {
+            echo $this->Translate('This camera has no PTZ.') . PHP_EOL;
+            return false;
+        }
         $RCPData = new RCPData();
         $RCPData->Tag = RCPTag::TAG_BICOM_COMMAND;
         $RCPData->DataType = RCPDataType::RCP_P_OCTET;
@@ -315,6 +345,25 @@ class RCPPlusCameraImages extends BVIPLineBase
             return false;
         }
         return true;
+    }
+
+    /**
+     * Liest, ob der Videokanal PTZ hat. Optional: Fehler nur im Debug, das Ergebnis bleibt dann unbekannt.
+     */
+    private function ReadPTZAvailable(): void
+    {
+        $RCPData = new RCPData();
+        $RCPData->Tag = RCPTag::TAG_PTZ_CONTROLLER_AVAILABLE;
+        $RCPData->DataType = RCPDataType::RCP_F_FLAG;
+        $RCPData->RW = RCPReadWrite::RCP_DO_READ;
+        $RCPData->Num = $this->ReadPropertyInteger(BVIPProperty::Line);
+        $Reply = $this->Send($RCPData);
+        if ($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) {
+            $this->SendDebug('PTZ available', RCPError::ToString($Reply->Error), 0);
+            return;
+        }
+        $this->SendDebug('PTZ available', $Reply->Payload ? 'yes' : 'no', 0);
+        $this->WriteAttributeInteger(self::AttributePTZ, $Reply->Payload ? self::PTZYes : self::PTZNo);
     }
 
     /**

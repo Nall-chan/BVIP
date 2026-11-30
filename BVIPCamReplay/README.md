@@ -4,9 +4,9 @@
 [![Version](https://img.shields.io/badge/Symcon%20Version-9.0%20%3E-green.svg)](https://www.symcon.de/de/service/dokumentation/)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
 
-# RCP Plus Kamera Wiedergabe <!-- omit in toc -->
+# RCP Plus Kamera Aufzeichnung <!-- omit in toc -->
 
-Wiedergabe einer Aufzeichnung als RTSP-Medienobjekt (ab Firmware 5.7).
+Zustand und Schalter der Aufzeichnung eines Videokanals sowie Wiedergabe als RTSP-Medienobjekt (ab Firmware 5.7).
 
 ## Dokumentation <!-- omit in toc -->
 
@@ -29,7 +29,10 @@ Wiedergabe einer Aufzeichnung als RTSP-Medienobjekt (ab Firmware 5.7).
 
 ## 1. Funktionsumfang
 
+- Zustand der Aufnahme (aus, keine Aufnahme, Bereitschaft, vor/während/nach Alarm) und Auslöser; Änderungen meldet das Gerät sofort.
+- Aufnahme ein- und ausschalten (Aufnahme-Manager des Geräts). Zeichnet ein VRM auf, steuert dieser die Aufnahme ebenfalls.
 - Medienobjekt mit der Wiedergabe der Aufzeichnung eines Videokanals; die Statusvariable „Steuerung“ wählt Richtung und Geschwindigkeit.
+- „Aufzeichnung 1“ bzw. „Aufzeichnung 2“ wählt die primäre bzw. sekundäre Aufzeichnung für Zustand, Schalter und Wiedergabe.
 
 ## 2. Voraussetzungen
 
@@ -65,6 +68,9 @@ Die Statusvariablen werden automatisch angelegt. `n` steht für die Nummer des E
 | Ident | Name | Typ | Beschreibung |
 | :---- | :--- | :-- | :----------- |
 | CONTROL | Steuerung | integer | Wiedergabe: `-16` bis `-1` rückwärts, `0` Pause, `1` bis `16` vorwärts (Geschwindigkeit) |
+| REC_STATE | Aufnahmezustand | integer | `0` aus, `1` keine Aufnahme, `2` Bereitschaft, `3` Aufnahme vor Alarm, `4` Alarmaufnahme, `5` Aufnahme nach Alarm |
+| REC_TRIGGER | Auslöser der Aufnahme | string | Aktive Auslöser (Eingang, Bewegung, Videoverlust, virtueller Alarm), sonst `-` |
+| RECORDING | Aufzeichnung | boolean | Aufnahme ein/aus, schaltbar |
 
 **Medienobjekte:**
 
@@ -120,11 +126,23 @@ Schreibt `$Name` als Namen des Videokanals in das Gerät. `$Ident` hat hier kein
 BVIP_SetName(12345, 'Haustür', '');
 ```
 
+```php
+bool BVIP_SetRecording(integer $InstanzID, boolean $Value);
+```
+
+Schaltet die Aufnahme der gewählten Aufzeichnung ein (`true`) oder aus (`false`).
+
+```php
+BVIP_SetRecording(12345, true);
+```
+
 ---
 
 ## 8. Aktionen
 
 **Grundsätzlich können alle bedienbaren Statusvariablen als Ziel einer [`Aktion`](https://www.symcon.de/service/dokumentation/konzepte/automationen/ablaufplaene/aktionen/) mit `Auf Wert schalten` angesteuert werden, so dass hier keine speziellen Aktionen benutzt werden müssen.**
+
+Bedienbar sind die Steuerung der Wiedergabe (`CONTROL`) und die Aufzeichnung (`RECORDING`).
 
 ## 9. Anhang
 

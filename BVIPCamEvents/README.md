@@ -29,7 +29,9 @@ Videoverlust und Bewegung eines Videokanals.
 
 ## 1. Funktionsumfang
 
-- Zeigt Videoverlust und Bewegungsalarm eines Videokanals als Statusvariablen; Änderungen meldet das Gerät sofort.
+- Zeigt Videoverlust, Bewegungsalarm und Sabotagealarm eines Videokanals als Statusvariablen; Änderungen meldet das Gerät sofort.
+- In der Instanz von Videokanal 1 zusätzlich die Zustände der Kamera: Nachtmodus, Weißlicht (schaltbar), Privatsphäre-Modus, Bewegungsmelder (PIR) und Audio-Alarm.
+- Variablen entstehen nur für Funktionen, die das Gerät unterstützt.
 
 ## 2. Voraussetzungen
 
@@ -64,6 +66,12 @@ Die Statusvariablen werden automatisch angelegt. `n` steht für die Nummer des E
 | :---- | :--- | :-- | :----------- |
 | VIDEOLOSS | Videoverlust | boolean | Kein Videosignal am Kanal |
 | MOTION_SUMMARY | Bewegung | boolean | Bewegungsalarm des Kanals |
+| MANIPULATION | Sabotage | boolean | Sabotagealarm des Kanals (wenn das Gerät ihn meldet) |
+| NIGHT_MODE | Nachtmodus | boolean | Nachtmodus der Kamera (nur Videokanal 1) |
+| ILLUMINATOR | Weißlicht | boolean | Weißlicht-Beleuchtung, schaltbar (nur Videokanal 1, ungetestet) |
+| PRIVACY_MODE | Privatsphäre-Modus | boolean | Privatsphäre-Modus der Kamera (nur Videokanal 1) |
+| PIR | Bewegungsmelder (PIR) | boolean | Alarm des eingebauten PIR-Sensors (nur Videokanal 1) |
+| AUDIO_ALARM | Audio-Alarm | boolean | Audio-Alarm in einem der Frequenzbänder (nur Videokanal 1) |
 
 ## 6. Visualisierung
 
@@ -83,7 +91,7 @@ Alle Befehle liefern `true` bei Erfolg. Bei einem Fehler erzeugen sie eine Warnu
 bool BVIP_RequestState(integer $InstanzID);
 ```
 
-Liest Videoverlust und Bewegung vom Gerät.
+Liest Videoverlust und Bewegung vom Gerät, dazu Sabotage und (Videokanal 1) die Zustände der Kamera, soweit das Gerät sie unterstützt.
 
 ```php
 BVIP_RequestState(12345);
@@ -113,13 +121,23 @@ Schreibt `$Name` als Namen des Videokanals in das Gerät. `$Ident` hat hier kein
 BVIP_SetName(12345, 'Haustür', '');
 ```
 
+```php
+bool BVIP_SetIlluminator(integer $InstanzID, boolean $Value);
+```
+
+Schaltet das Weißlicht der Kamera (nur in der Instanz von Videokanal 1; nach Bosch-Dokumentation, mangels Gerät ungetestet).
+
+```php
+BVIP_SetIlluminator(12345, true);
+```
+
 ---
 
 ## 8. Aktionen
 
 **Grundsätzlich können alle bedienbaren Statusvariablen als Ziel einer [`Aktion`](https://www.symcon.de/service/dokumentation/konzepte/automationen/ablaufplaene/aktionen/) mit `Auf Wert schalten` angesteuert werden, so dass hier keine speziellen Aktionen benutzt werden müssen.**
 
-Diese Instanz hat keine bedienbaren Statusvariablen.
+Bedienbar ist das Weißlicht (`ILLUMINATOR`).
 
 ## 9. Anhang
 

@@ -259,7 +259,18 @@ class RCPTag
       VCD_OPERATOR_PARAMS
      *
      */
-    const TAG_VIPROC_RE_TASK_NAMES = 0x0b2b; // R/W VCA Task Name & Typ
+    const TAG_VIPROC_RE_TASK_NAMES = 0x0b2b; // R (P_OCTET) num:video line, Meldung: Algorithmus, Anzahl, je Task Id/Typ/Name (66 Byte)
+    // VCA, Kamerazustände (RCP Plus Reference FW 29.80)
+    const TAG_IVA_COUNTER_VALUES = 0x0b4a; // R/W (P_OCTET) num:video line, Meldung: Anzahl, je Zähler Id/Typ/Name (64 Byte UTF-16)/Wert; W = alle zurücksetzen
+    const TAG_VCA_TASK_RUNNING_STATE = 0x0a96; // R (F_FLAG) num:video line, Meldung: TRUE = VCA läuft ohne Probleme
+    const TAG_VIPROC_MODE = 0x0a65; // R/W (T_OCTET) num:video line: 0 stilles VCA, 1–32 Profil, 0xfd aus, 0xfe Zeitplan, 0xff Skript
+    const TAG_NUMBER_OF_VIPROC_CONFIGS = 0x0a3c; // R (T_DWORD) num:video line
+    const TAG_NIGHT_MODE_STATE = 0x0aa2; // R/W (F_FLAG), Meldung
+    const TAG_ILLUMINATOR_STATE = 0x0c1d; // R/W (T_DWORD) num:illuminator, Meldung: 0 aus, 1 an
+    const TAG_PRIVACY_MODE = 0x0c33; // R (T_DWORD), Meldung: Byte 0 Status, Byte 1 Quelle, Byte 2–3 Timeout
+    const TAG_PIR_ALARM_STATE = 0x0c1b; // R (F_FLAG) num:PIR, Meldung
+    const TAG_NBR_OF_PIR = 0x0c1a; // R (T_DWORD)
+    const TAG_AUPROC_ALARM = 0x0a79; // R (P_OCTET) num:audio line, Meldung: 4 Byte Alarm-Flags (Frequenzbänder)
 
     /*
       CAMERA_MOTION_ALARM_VAL
@@ -488,6 +499,8 @@ class RCPTag
     const TAG_HD_MGR_REC_STATUS = 0x0aae; // read only p_octet
     const TAG_HD_MGR_REC_STATUS_SECONDARY = 0x0aaf;
     const TAG_HD_RECORDING_ACTIVE = 0x0908;
+    const TAG_HD_MGR_START = 0x0913; // R/W (F_FLAG) num:video line, Meldung: Aufnahme-Manager an/aus (Aufzeichnung 1)
+    const TAG_HD_MGR_START_SECONDARY = 0x0a46; // R/W (F_FLAG) num:video line, Meldung: Aufzeichnung 2
 
     /* {
       HD_FILE_INFO
@@ -637,6 +650,10 @@ class RCPTag
                 return '';
             case self::TAG_HD_MGR_REC_STATUS_SECONDARY:
                 return '';
+            case self::TAG_HD_MGR_START:
+                return 'HD_MGR_START';
+            case self::TAG_HD_MGR_START_SECONDARY:
+                return 'HD_MGR_START_SECONDARY';
             case self::TAG_HD_RECORDING_ACTIVE:
                 return '';
             case self::TAG_HD_REPLAY_STOP:
@@ -645,6 +662,28 @@ class RCPTag
                 return 'ETH_LINK_STATUS';
             case self::TAG_NBR_OF_EXT_ETH_PORTS:
                 return 'NBR_OF_EXT_ETH_PORTS';
+            case self::TAG_VIPROC_RE_TASK_NAMES:
+                return 'VIPROC_RE_TASK_NAMES';
+            case self::TAG_IVA_COUNTER_VALUES:
+                return 'IVA_COUNTER_VALUES';
+            case self::TAG_VCA_TASK_RUNNING_STATE:
+                return 'VCA_TASK_RUNNING_STATE';
+            case self::TAG_VIPROC_MODE:
+                return 'VIPROC_MODE';
+            case self::TAG_NUMBER_OF_VIPROC_CONFIGS:
+                return 'NUMBER_OF_VIPROC_CONFIGS';
+            case self::TAG_NIGHT_MODE_STATE:
+                return 'NIGHT_MODE_STATE';
+            case self::TAG_ILLUMINATOR_STATE:
+                return 'ILLUMINATOR_STATE';
+            case self::TAG_PRIVACY_MODE:
+                return 'PRIVACY_MODE';
+            case self::TAG_PIR_ALARM_STATE:
+                return 'PIR_ALARM_STATE';
+            case self::TAG_NBR_OF_PIR:
+                return 'NBR_OF_PIR';
+            case self::TAG_AUPROC_ALARM:
+                return 'AUPROC_ALARM';
             default:
                 return '';
         }

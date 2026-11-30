@@ -15,7 +15,7 @@ Ermöglicht die Einbindung von RCP+ Geräten in IP-Symcon.
   - [RCP Plus Splitter](#rcp-plus-splitter)
   - [RCP Plus Kamera Ereignisse](#rcp-plus-kamera-ereignisse)
   - [RCP Plus Kamerabild](#rcp-plus-kamerabild)
-  - [RCP Plus Kamera Wiedergabe](#rcp-plus-kamera-wiedergabe)
+  - [RCP Plus Kamera Aufzeichnung](#rcp-plus-kamera-aufzeichnung)
   - [RCP Plus Gerätezustand](#rcp-plus-gerätezustand)
   - [RCP Plus Eingänge](#rcp-plus-eingänge)
   - [RCP Plus Ausgänge](#rcp-plus-ausgänge)
@@ -37,7 +37,7 @@ Ermöglicht die Einbindung von RCP+ Geräten in IP-Symcon.
 ### [RCP Plus Splitter](BVIPSplitter/)  
 ### [RCP Plus Kamera Ereignisse](BVIPCamEvents/)  
 ### [RCP Plus Kamerabild](BVIPCamImages/)  
-### [RCP Plus Kamera Wiedergabe](BVIPCamReplay/)  
+### [RCP Plus Kamera Aufzeichnung](BVIPCamReplay/)  
 ### [RCP Plus Gerätezustand](BVIPHealth/)  
 ### [RCP Plus Eingänge](BVIPInputs/)  
 ### [RCP Plus Ausgänge](BVIPOutputs/)  
@@ -59,6 +59,13 @@ Die Library wird über den Module Store in Symcon installiert.
 Ist direkt in der Dokumentation der jeweiligen Module beschrieben.  
 Es wird empfohlen, die Einrichtung mit der RCP Plus Discovery zu starten. Sie legt je Gerät Client Socket, Splitter und RCP Plus Konfigurator an.  
 
+Geräte, die auf die Suche nicht antworten (z. B. in einem anderen Netz), werden von Hand eingerichtet:
+
+1. Über „Instanz hinzufügen“ einen **RCP Plus Konfigurator** anlegen. Symcon legt dabei einen neuen RCP Plus Splitter und einen Client Socket mit an.
+2. Im [RCP Plus Splitter](BVIPSplitter/README.md) Protokoll, Port und Zugangsdaten einstellen.
+3. Im Client Socket (Schaltfläche „I/O-Instanz öffnen“ im Splitter) die Adresse des Geräts eintragen und „Aktiv“ einschalten.
+4. Danach zeigt der Konfigurator die Instanzen des Geräts.
+
 ## 5. Anhang
 
 ###  1. GUID der Module
@@ -68,7 +75,7 @@ Es wird empfohlen, die Einrichtung mit der RCP Plus Discovery zu starten. Sie le
 | :---------------: | :----------: | :----: | :------------------------------------: |
 | RCP Plus Splitter | Splitter     | BVIP   | {58E3A4FB-61F2-4C30-8563-859722F6522D} |
 | RCP Plus Camera Events | Device       | BVIP   | {5E82180C-E0AD-489B-BFFB-BA2F9653CD4A} |
-| RCP Plus Camera Replay | Device       | BVIP   | {95A5679D-1FBE-4ABC-9039-4D98802D337C} |
+| RCP Plus Camera Recording | Device       | BVIP   | {95A5679D-1FBE-4ABC-9039-4D98802D337C} |
 | RCP Plus Camera Images | Device       | BVIP   | {9CD9975F-D6DF-4287-956D-53C65B8675F3} |
 | RCP Plus Health | Device       | BVIP   | {C42D8967-BF82-4D37-8309-2581F484B3BD} |
 | RCP Plus Inputs | Device       | BVIP   | {1DC90109-FBDD-4F5B-8E29-5E95B8029F20} |
@@ -97,7 +104,10 @@ Version 3.10:
  - Splitter: RCP+ auch über HTTP oder HTTPS (Webserver des Gerätes), einschließlich Ereignissen. Protokoll, Port und Zertifikatsprüfung sind einstellbar  
  - Discovery: Zeigt die erreichbaren Protokolle mit den vom Gerät gemeldeten Ports an. Beim Anlegen wird das Protokoll gewählt  
  - Cam Images: Optional eigene Kachel mit dem Stream und PTZ-Steuerung (Steuerkreuz, Zoom, Preset-Tasten; Stream über Symcon, ohne Zugangsdaten im Browser). Vorschau der Medienobjekte im Formular  
- - Cam Images: PTZ-Steuerung `BVIP_PTZMove`, `BVIP_PTZStop`, `BVIP_PTZGotoPreset`, `BVIP_PTZSetPreset` und Bedienung im Formular (nach Bosch-Dokumentation, ungetestet)  
+ - Cam Images: PTZ-Steuerung `BVIP_PTZMove`, `BVIP_PTZStop`, `BVIP_PTZGotoPreset`, `BVIP_PTZSetPreset` und Bedienung im Formular (nach Bosch-Dokumentation, ungetestet). Kanäle ohne PTZ werden erkannt  
+ - Videoanalyse: Alarm je VCA-Task (Regel) mit dem Namen aus dem Gerät, aktives VCA-Profil, schaltbarer VCA-Modus (`BVIP_SetVcaMode`), IVA-Zähler (`BVIP_ResetVcaCounters`), Zustand der VCA-Engine sowie Flammen-, Rauch- und Ausrichtungsalarm  
+ - Kamera Aufzeichnung (bisher Cam Replay): Aufnahmezustand mit Auslöser und Aufnahme ein/aus (`BVIP_SetRecording`), auch für Aufzeichnung über einen VRM. Der Konfigurator bietet das Modul je Videokanal an  
+ - Kamera Ereignisse: Sabotagealarm; in der Instanz von Videokanal 1 Nachtmodus, Weißlicht (schaltbar, `BVIP_SetIlluminator`), Privatsphäre-Modus, Bewegungsmelder (PIR) und Audio-Alarm, soweit das Gerät sie unterstützt  
 
 **Geändertes Verhalten**  
  - Splitter: Konfigurationsseite überarbeitet. Schaltfläche zum Öffnen der I/O-Instanz, Benutzer als freies Textfeld (die Geräte kennen mehr als die drei Standardbenutzer), Zugangsdaten in einem eigenen Bereich  
@@ -112,6 +122,7 @@ Version 3.10:
  - Neue Statusvariablen erhalten verständliche, übersetzte Namen (z. B. „Bewegung“, „Temperatur 1“, „CPU 1 Last“); vorhandene Variablen behalten ihren Namen  
  - Alle Statusvariablen nutzen Darstellungen statt Variablenprofilen (z. B. „OK“/„Alarm“ statt `~Alert`, Schalter statt `~Switch`, Einheiten °C, %, U/min). Vorhandene Variablen werden beim nächsten Lesen umgestellt. Die eigenen Profile `BVIP.LinkState` und `BVIP.ReplayControl` entfallen (die alten Profile werden gelöscht, sobald keine Variable sie mehr nutzt)  
  - Cam Events und Video-Analyse lesen ihren Zustand beim Verbinden sofort  
+ - Videoanalyse: Die Variable „Signal zu verrauscht“ wird nicht mehr angelegt (laut aktueller Bosch-Dokumentation ein reserviertes Bit); vorhandene Variablen bleiben erhalten  
 
 **Fehlerbehebungen**  
  - `BVIP_SetName` schrieb einen leeren Namen in das Gerät  

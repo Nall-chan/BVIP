@@ -29,7 +29,10 @@ Alarme der Videoanalyse (VCA) eines Videokanals.
 
 ## 1. Funktionsumfang
 
-- Zeigt die Alarme der Videoanalyse als Statusvariablen; Änderungen meldet das Gerät sofort.
+- Zeigt die Alarme der Videoanalyse (VCA) als Statusvariablen; Änderungen meldet das Gerät sofort.
+- Je VCA-Task (Regel, z. B. Linienüberschreitung, Objekt im Feld) eine Alarm-Variable mit dem im Gerät hinterlegten Namen.
+- Aktives VCA-Profil, schaltbarer VCA-Modus (aus, stilles VCA, Profil, Zeitplan, Skript) und Zustand der VCA-Engine.
+- Zähler der Videoanalyse (IVA-Zähler) mit Name und Wert.
 
 ## 2. Voraussetzungen
 
@@ -66,11 +69,20 @@ Die Statusvariablen werden automatisch angelegt. `n` steht für die Nummer des E
 | GLOBAL_CHANGE | Globale Änderung | boolean | Großflächige Änderung des Bildes |
 | SIGNAL_TOO_BRIGHT | Signal zu hell | boolean | Bild zu hell |
 | SIGNAL_TOO_DARK | Signal zu dunkel | boolean | Bild zu dunkel |
-| SIGNAL_TOO_NOISY | Signal zu verrauscht | boolean | Bild zu verrauscht |
 | SIGNAL_TOO_BLURRY | Signal zu unscharf | boolean | Bild zu unscharf |
 | SIGNAL_LOSS | Signalverlust | boolean | Kein Videosignal |
 | REFERENCE_IMAGE_FAILED | Referenzbildprüfung fehlgeschlagen | boolean | Das Bild weicht vom Referenzbild ab |
 | INVALID_CONFIGURATION | Ungültige Konfiguration | boolean | Die Videoanalyse ist ungültig konfiguriert |
+| FLAME | Flamme erkannt | boolean | Flammenerkennung; wird beim ersten Alarm angelegt |
+| SMOKE | Rauch erkannt | boolean | Raucherkennung; wird beim ersten Alarm angelegt |
+| ORIENTATION_CHANGED | Ausrichtung geändert | boolean | Die Kamera wurde bewegt; wird beim ersten Alarm angelegt |
+| TASK_n | Name des Tasks im Gerät (sonst VCA-Task n) | boolean | Alarm des VCA-Tasks mit der Id `n` (1–16) |
+| PROFILE | Aktives VCA-Profil | integer | Nummer des Profils, das den letzten Alarm ausgewertet hat |
+| VCA_MODE | VCA-Modus | integer | Aus (253), stilles VCA (0), Profil 1–n, Zeitplan (254), Alarm-Task-Skript (255); schaltbar |
+| VCA_RUNNING | VCA läuft | boolean | `false`, wenn die CPU-Leistung für die Videoanalyse nicht reicht |
+| COUNTER_n | Name des Zählers im Gerät (sonst VCA-Zähler n) | integer | Wert des IVA-Zählers mit der Id `n` |
+
+Die Variable „Signal zu verrauscht“ wird nicht mehr angelegt: Das Bit ist laut aktueller Bosch-Dokumentation reserviert. Eine vorhandene Variable bleibt erhalten.
 
 ## 6. Visualisierung
 
@@ -90,7 +102,7 @@ Alle Befehle liefern `true` bei Erfolg. Bei einem Fehler erzeugen sie eine Warnu
 bool BVIP_RequestState(integer $InstanzID);
 ```
 
-Liest die Alarme der Videoanalyse vom Gerät.
+Liest die Alarme der Videoanalyse vom Gerät, dazu die Namen der VCA-Tasks, die Zähler, den VCA-Modus und den Zustand der VCA-Engine (soweit das Gerät sie unterstützt).
 
 ```php
 BVIP_RequestState(12345);
@@ -120,13 +132,47 @@ Schreibt `$Name` als Namen des Videokanals in das Gerät. `$Ident` hat hier kein
 BVIP_SetName(12345, 'Haustür', '');
 ```
 
+```php
+bool BVIP_RequestVcaName(integer $InstanzID);
+```
+
+Liest die Namen der VCA-Tasks und legt fehlende Task-Variablen an.
+
+```php
+BVIP_RequestVcaName(12345);
+```
+
+---
+
+```php
+bool BVIP_SetVcaMode(integer $InstanzID, integer $Mode);
+```
+
+Setzt den VCA-Modus: `0` stilles VCA, `1` bis Anzahl der Profile = Profil, `253` aus, `254` Zeitplan, `255` Alarm-Task-Skript. Benötigt einen Benutzer mit Service-Rechten.
+
+```php
+BVIP_SetVcaMode(12345, 2); // Profil 2
+```
+
+---
+
+```php
+bool BVIP_ResetVcaCounters(integer $InstanzID);
+```
+
+Setzt alle Zähler der Videoanalyse zurück (nach Bosch-Dokumentation, mangels Gerät mit Zählern ungetestet).
+
+```php
+BVIP_ResetVcaCounters(12345);
+```
+
 ---
 
 ## 8. Aktionen
 
 **Grundsätzlich können alle bedienbaren Statusvariablen als Ziel einer [`Aktion`](https://www.symcon.de/service/dokumentation/konzepte/automationen/ablaufplaene/aktionen/) mit `Auf Wert schalten` angesteuert werden, so dass hier keine speziellen Aktionen benutzt werden müssen.**
 
-Diese Instanz hat keine bedienbaren Statusvariablen.
+Bedienbar ist der VCA-Modus (`VCA_MODE`).
 
 ## 9. Anhang
 

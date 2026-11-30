@@ -49,7 +49,17 @@
             "Alarm": "Alarm",
             "RCP Plus Camera Events": "RCP Plus Kamera Ereignisse",
             "Bosch Video Camera Events": "Bosch Video Kamera Ereignisse",
-            "iqsight Video Camera Events": "iqsight Video Kamera Ereignisse"
+            "iqsight Video Camera Events": "iqsight Video Kamera Ereignisse",
+            "Tampering": "Sabotage",
+            "Motion sensor (PIR)": "Bewegungsmelder (PIR)",
+            "Audio alarm": "Audio-Alarm",
+            "Night mode": "Nachtmodus",
+            "White light": "Weißlicht",
+            "Privacy mode": "Privatsphäre-Modus",
+            "Off": "Aus",
+            "On": "An",
+            "Switch illuminator": "Weißlicht schalten",
+            "Only available in the instance of video line 1.": "Nur in der Instanz von Videokanal 1 verfügbar."
         }
     }
 }

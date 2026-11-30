@@ -55,7 +55,8 @@
             "Outputs": "Ausgänge",
             "Serial Port": "Serielle Schnittstelle",
             "Video Analytics": "Videoanalyse",
-            "Virtual Inputs": "Virtuelle Eingänge"
+            "Virtual Inputs": "Virtuelle Eingänge",
+            "Camera Recording": "Kamera Aufzeichnung"
         }
     }
 }

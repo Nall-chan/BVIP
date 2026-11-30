@@ -31,7 +31,7 @@ Stream eines Videokanals als Medienobjekt, eigene Kachel und PTZ-Steuerung.
 
 - Medienobjekt für den RTSP-Stream (H.264, Kachel-Visualisierung) und/oder den MJPEG-Stream (HTTP, klassisches WebFront). Die Zugangsdaten stammen aus dem Splitter und stehen nur im Medienobjekt.
 - Eigene Kachel mit dem Stream und PTZ-Steuerung (Steuerkreuz, Zoom, Preset-Tasten).
-- PTZ-Befehle (nach Bosch-Dokumentation, mangels PTZ-Testgerät ungetestet).
+- PTZ-Befehle (nach Bosch-Dokumentation, mangels PTZ-Testgerät ungetestet). Meldet das Gerät für den Videokanal kein PTZ, zeigt das Formular statt der PTZ-Optionen einen Hinweis, die eigene Kachel nur den Stream, und die PTZ-Befehle melden „Diese Kamera hat kein PTZ.“
 
 ## 2. Voraussetzungen
 

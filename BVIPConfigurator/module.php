@@ -29,7 +29,8 @@ class RCPPlusConfigurator extends BVIPBase
     private const LineModules = [
         BVIPGUID::CamEvents => BVIPProperty::Line,
         BVIPGUID::CamImages => BVIPProperty::Line,
-        BVIPGUID::VidProc   => BVIPProperty::Line
+        BVIPGUID::VidProc   => BVIPProperty::Line,
+        BVIPGUID::CamReplay => BVIPProperty::Line
     ];
 
     /**
