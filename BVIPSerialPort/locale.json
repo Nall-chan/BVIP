@@ -23,7 +23,9 @@
             "try later": "später versuchen",
             "Command specific error": "Kommando spezifischer Fehler",
             "Adress format error": "Adressformat Fehler",
-            "The selected serial port does not exist on this device.": "Den gewählten seriellen Port gibt es an diesem Gerät nicht."
+            "The selected serial port does not exist on this device.": "Den gewählten seriellen Port gibt es an diesem Gerät nicht.",
+            "Video line": "Videokanal",
+            "none": "keine"
         }
     }
 }

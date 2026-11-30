@@ -247,6 +247,8 @@ class BVIPSplitter extends IPSModule
             $this->DecodeUTF8($RCPData);
             $ret = $this->Send($RCPData);
             if (!is_null($ret)) {
+                // Rückgabewerte müssen gültiges UTF-8 sein, binäre Payloads (z. B. BICOM) daher kodieren
+                $this->EncodeUTF8($ret);
                 return serialize($ret);
             }
 
@@ -517,7 +519,9 @@ class BVIPSplitter extends IPSModule
             $this->SendDebug('Send', $IsLogin ? 'TAG_CLIENT_REGISTRATION (login data masked)' : $RCPData, 0);
             $RCPFrame = new RCPFrame($RCPData);
             $RCPFrame->ClientID = $this->ClientID;
-            $RCPFrame->SessionID = $this->SessionID;
+            // BICOM-Befehle lehnt das Gerät mit einer fremden Session-ID ab (RCP_ERROR_INVALID_SESSION_ID, live geprüft),
+            // mit Session-ID 0 werden sie angenommen (wie im CGI-Beispiel der Doku).
+            $RCPFrame->SessionID = ($RCPData->Tag == RCPTag::TAG_BICOM_COMMAND) ? "\x00\x00\x00\x00" : $this->SessionID;
             $this->SendQueuePush($RCPFrame);
             if (!$IsLogin) {
                 $this->SendDebug('Send', $RCPFrame, 0);

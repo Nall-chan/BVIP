@@ -1,7 +1,7 @@
 [![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 [![Version](https://img.shields.io/badge/Modul%20Version-3.10-blue.svg)]()
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)  
-[![Version](https://img.shields.io/badge/Symcon%20Version-5.1%20%3E-green.svg)](https://www.symcon.de/forum/threads/30857-IP-Symcon-5-1-%28Stable%29-Changelog)
+[![Version](https://img.shields.io/badge/Symcon%20Version-9.0%20%3E-green.svg)](https://www.symcon.de/de/service/dokumentation/)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
 
 # Symcon-Modul: BVIP <!-- omit in toc -->
@@ -48,11 +48,11 @@ Ermöglicht die Einbindung von RCP+ Geräten in IP-Symcon.
  
 ## 2. Voraussetzungen
 
- - IPS 5.1 oder höher
+ - Symcon 9.0 oder höher
  
 ## 3. Software-Installation
 
-**IPS 5.1:**  
+**Symcon 9.0:**  
    Bei privater Nutzung:
      Über den 'Module-Store' in IPS.  
    **Bei kommerzieller Nutzung (z.B. als Errichter oder Integrator) wenden Sie sich bitte an den Autor.**  
@@ -87,7 +87,8 @@ Es wird empfohlen die Einrichtung mit dem BVIP Konfigurator zu starten (BVIPConf
 Version 3.10:  
 
 > [!IMPORTANT]
-> - Neue Instanzen übernehmen Namen nicht mehr automatisch vom Gerät: „Instanz umbenennen“ bzw. „Variablen umbenennen“ ist standardmäßig deaktiviert. Bestehende Instanzen behalten ihre Einstellung.
+> - Voraussetzung ist jetzt Symcon 9.0.
+> - Neue Instanzen übernehmen Namen nicht mehr automatisch vom Gerät: „Instanz automatisch umbenennen“ bzw. „Variablen automatisch umbenennen“ ist standardmäßig deaktiviert. Bestehende Instanzen behalten ihre Einstellung.
 > - Cam Images: Die HTMLBox-Variable und der Medientyp HTTP / h.26x entfallen. Stattdessen gibt es je ein Medienobjekt für RTSP (H.264, Kachel-Visualisierung) und MJPEG (HTTP, klassisches WebFront), einzeln wählbar. Die bisherigen Objekte `IMAGE` und `STREAM` werden nicht mehr aktualisiert und können gelöscht werden.
 > - Cam Images und Cam Replay: Die Option „Benutze Authentifizierung“ entfällt. Die Zugangsdaten werden immer aus dem Splitter übernommen und stehen nur im Medienobjekt.
 > - Konfigurator: Neue Instanzen werden mit dem Splitter des Konfigurators verbunden und ohne eigene Kategorie in der Wurzel angelegt. Splitter und Client Socket legt die Discovery an.
@@ -95,12 +96,13 @@ Version 3.10:
 **Neue Funktionen**  
  - Splitter: RCP+ auch über HTTP oder HTTPS (Webserver des Gerätes), einschließlich Ereignissen. Protokoll, Port und Zertifikatsprüfung sind einstellbar  
  - Discovery: Zeigt die erreichbaren Protokolle mit den vom Gerät gemeldeten Ports an. Beim Anlegen wird das Protokoll gewählt  
+ - Cam Images: PTZ-Steuerung `BVIP_PTZMove`, `BVIP_PTZStop`, `BVIP_PTZGotoPreset`, `BVIP_PTZSetPreset` und Bedienung im Formular (nach Bosch-Dokumentation, ungetestet)  
 
 **Geändertes Verhalten**  
  - Splitter: Konfigurationsseite überarbeitet. Schaltfläche zum Öffnen der I/O-Instanz, Benutzer als freies Textfeld (die Geräte kennen mehr als die drei Standardbenutzer), Zugangsdaten in einem eigenen Bereich  
  - Discovery: Benutzer als freies Textfeld. Mehrere Geräte unter derselben Adresse (z. B. VRM und Video Streaming Gateway) werden getrennt erkannt  
  - Cam Images: Konfigurationsseite in Bereiche gegliedert  
- - Kamera-Instanzen und Video-Analyse: Die Auswahl des Videokanals zeigt die im Gerät hinterlegten Kanalnamen  
+ - Kamera-Instanzen und Video-Analyse: Die Auswahl des Videokanals zeigt die im Gerät hinterlegten Kanalnamen, die Zusammenfassung den Videokanal statt der Adresse  
  - Kamera-Instanzen, Video-Analyse und SerialPort zeigen im Formular an, wenn der gewählte Videokanal bzw. Port am Gerät nicht existiert  
  - `BVIP_SetName` benennt die Instanz bzw. Variable in Symcon nur noch um, wenn das Umbenennen aktiviert ist  
  - Passwort und Anmeldedaten erscheinen nicht mehr in den Debug-Ausgaben  

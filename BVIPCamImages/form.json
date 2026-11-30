@@ -14,7 +14,7 @@
         {
             "name": "Rename",
             "type": "CheckBox",
-            "caption": "Rename instance"
+            "caption": "Rename instance automatically"
         },
         {
             "type": "ExpansionPanel",
@@ -231,6 +231,78 @@
             "code": 202,
             "icon": "error",
             "caption": "The selected video line does not exist on this device."
+        }
+    ],
+    "actions": [
+        {
+            "type": "ExpansionPanel",
+            "caption": "PTZ (untested, according to Bosch documentation)",
+            "items": [
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "Button",
+                            "caption": "Left",
+                            "onClick": "BVIP_PTZMove($id, -8, 0, 0);"
+                        },
+                        {
+                            "type": "Button",
+                            "caption": "Right",
+                            "onClick": "BVIP_PTZMove($id, 8, 0, 0);"
+                        },
+                        {
+                            "type": "Button",
+                            "caption": "Up",
+                            "onClick": "BVIP_PTZMove($id, 0, 8, 0);"
+                        },
+                        {
+                            "type": "Button",
+                            "caption": "Down",
+                            "onClick": "BVIP_PTZMove($id, 0, -8, 0);"
+                        },
+                        {
+                            "type": "Button",
+                            "caption": "Zoom in",
+                            "onClick": "BVIP_PTZMove($id, 0, 0, 4);"
+                        },
+                        {
+                            "type": "Button",
+                            "caption": "Zoom out",
+                            "onClick": "BVIP_PTZMove($id, 0, 0, -4);"
+                        },
+                        {
+                            "type": "Button",
+                            "caption": "Stop",
+                            "onClick": "BVIP_PTZStop($id);"
+                        }
+                    ]
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "NumberSpinner",
+                            "name": "Preset",
+                            "caption": "Preset",
+                            "minimum": 1,
+                            "maximum": 99,
+                            "value": 1
+                        },
+                        {
+                            "type": "Button",
+                            "caption": "Go to preset",
+                            "onClick": "BVIP_PTZGotoPreset($id, $Preset);"
+                        },
+                        {
+                            "type": "Button",
+                            "caption": "Save position as preset",
+                            "confirm": "Overwrite the preset with the current position?",
+                            "onClick": "BVIP_PTZSetPreset($id, $Preset);"
+                        }
+                    ]
+                }
+            ]
         }
     ]
 }

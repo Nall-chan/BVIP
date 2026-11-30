@@ -74,8 +74,43 @@ Tritt ein Fehler auf, wird eine Warnung erzeugt.
 Dies gilt auch wenn ein übergebender Wert für einen Parameter nicht gültig ist, oder außerhalb seines zulässigen Bereiches liegt.  
 
 ```php
-string BVIP_RequestState(int $InstanzID, string $Ident)
+bool BVIP_RequestState(integer $InstanzID);
 ```
+
+Aktualisiert die Adressen der Medienobjekte (legt gewählte Medienobjekte bei Bedarf an).
+
+---
+
+### PTZ
+
+> [!NOTE]
+> Die PTZ-Befehle sind nach der Bosch-Dokumentation (BICOM, PTZ-Server) umgesetzt und mangels PTZ-Testgerät ungetestet. Kameras ohne PTZ nehmen die Befehle an, ohne sich zu bewegen.
+
+```php
+bool BVIP_PTZMove(integer $InstanzID, integer $Pan, integer $Tilt, integer $Zoom);
+```
+
+Startet eine kontinuierliche Bewegung, bis ein neuer Befehl oder `BVIP_PTZStop` folgt.  
+`$Pan`: `-15` (links, schnell) bis `15` (rechts, schnell), `0` = Achse steht.  
+`$Tilt`: `-15` (runter) bis `15` (hoch), `0` = Achse steht.  
+`$Zoom`: `-7` (weit) bis `7` (nah), `0` = kein Zoom.
+
+```php
+BVIP_PTZMove(12345, -8, 0, 0); // mit mittlerer Geschwindigkeit nach links schwenken
+```
+
+```php
+bool BVIP_PTZStop(integer $InstanzID);
+```
+
+Stoppt alle Bewegungen.
+
+```php
+bool BVIP_PTZGotoPreset(integer $InstanzID, integer $Preset);
+bool BVIP_PTZSetPreset(integer $InstanzID, integer $Preset);
+```
+
+Fährt das Preset `$Preset` (1–99) an bzw. speichert die aktuelle Position unter dieser Nummer.
 
 ---
 

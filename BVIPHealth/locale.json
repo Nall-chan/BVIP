@@ -24,7 +24,9 @@
             "invalid session id": "ungültige Session ID",
             "try later": "später versuchen",
             "Command specific error": "Kommando spezifischer Fehler",
-            "Adress format error": "Adressformat Fehler"
+            "Adress format error": "Adressformat Fehler",
+            "Video line": "Videokanal",
+            "none": "keine"
         }
     }
 }

@@ -2,7 +2,6 @@
     "translations": {
         "de": {
             "Videoline:": "Videokanal:",
-            "Rename instance": "Instanz umbenennen",
             "Videoline not valid.": "Videokanal ungültig.",
             "Read name of videoline ": "Lese Name vom Videokanal ",
             "Write name of videoline ": "Schreibe Name vom Videokanal ",
@@ -38,7 +37,26 @@
             "extra large": "sehr groß",
             "1 - best": "1 - beste",
             "32 - modest": "32 - geringste",
-            "The credentials are taken from the splitter. Deselecting a media object deletes it.": "Die Zugangsdaten werden aus dem Splitter übernommen. Wird ein Medienobjekt abgewählt, wird es gelöscht."
+            "The credentials are taken from the splitter. Deselecting a media object deletes it.": "Die Zugangsdaten werden aus dem Splitter übernommen. Wird ein Medienobjekt abgewählt, wird es gelöscht.",
+            "Video line": "Videokanal",
+            "none": "keine",
+            "PTZ (untested, according to Bosch documentation)": "PTZ (ungetestet, nach Bosch-Dokumentation)",
+            "Left": "Links",
+            "Right": "Rechts",
+            "Up": "Hoch",
+            "Down": "Runter",
+            "Zoom in": "Zoom nah",
+            "Zoom out": "Zoom weit",
+            "Stop": "Stopp",
+            "Preset": "Preset",
+            "Go to preset": "Preset anfahren",
+            "Save position as preset": "Position als Preset speichern",
+            "Overwrite the preset with the current position?": "Preset mit der aktuellen Position überschreiben?",
+            "Speed out of range. Pan and tilt: -15 to 15, zoom: -7 to 7.": "Geschwindigkeit außerhalb des Bereichs. Pan und Tilt: -15 bis 15, Zoom: -7 bis 7.",
+            "Preset must be between 1 and 99.": "Das Preset muss zwischen 1 und 99 liegen.",
+            "PTZ command failed": "PTZ-Befehl fehlgeschlagen",
+            "Instance has no active parent.": "Die Instanz hat keine aktive übergeordnete Instanz.",
+            "Rename instance automatically": "Instanz automatisch umbenennen"
         }
     }
 }

@@ -1,7 +1,6 @@
 {
     "translations": {
         "de": {
-            "Rename variables": "Variablen umbenennen",
             "Read Device": "Gerät auslesen",
             "IDENT invalid.": "IDENT ungültig.",
             "%s must be bool.": "%s muß vom Typ Bool sein.",
@@ -27,7 +26,10 @@
             "invalid session id": "ungültige Session ID",
             "try later": "später versuchen",
             "Command specific error": "Kommando spezifischer Fehler",
-            "Adress format error": "Adressformat Fehler"
+            "Adress format error": "Adressformat Fehler",
+            "Video line": "Videokanal",
+            "none": "keine",
+            "Rename variables automatically": "Variablen automatisch umbenennen"
         }
     }
 }

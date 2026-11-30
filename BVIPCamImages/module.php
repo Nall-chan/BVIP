@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../libs/BVIPBase.php';
+require_once __DIR__ . '/../libs/BVIPPTZ.php';
 
 /*
  * @addtogroup bvip
@@ -117,6 +118,54 @@ class BVIPCamImages extends BVIPBase
         }
         return true;
     }
+    /**
+     * PTZ: kontinuierliche Bewegung. 0 stoppt die jeweilige Achse.
+     * Ungetestet (kein PTZ-Gerät), Payload nach Bosch-Doku.
+     *
+     * @param int $Pan  -15 (links) bis 15 (rechts)
+     * @param int $Tilt -15 (runter) bis 15 (hoch)
+     * @param int $Zoom -7 (weit) bis 7 (nah)
+     */
+    public function PTZMove(int $Pan, int $Tilt, int $Zoom)
+    {
+        if ((abs($Pan) > BVIPPTZ::MaxSpeedPanTilt) || (abs($Tilt) > BVIPPTZ::MaxSpeedPanTilt) || (abs($Zoom) > BVIPPTZ::MaxSpeedZoom)) {
+            echo $this->Translate('Speed out of range. Pan and tilt: -15 to 15, zoom: -7 to 7.') . PHP_EOL;
+            return false;
+        }
+        return $this->SendBicom(BVIPPTZ::Move($Pan, $Tilt, $Zoom));
+    }
+
+    /**
+     * PTZ: alle Bewegungen stoppen.
+     */
+    public function PTZStop()
+    {
+        return $this->SendBicom(BVIPPTZ::Stop());
+    }
+
+    /**
+     * PTZ: Preset (1–99) anfahren.
+     */
+    public function PTZGotoPreset(int $Preset)
+    {
+        if (!BVIPPTZ::IsValidPreset($Preset)) {
+            echo $this->Translate('Preset must be between 1 and 99.') . PHP_EOL;
+            return false;
+        }
+        return $this->SendBicom(BVIPPTZ::GotoPreset($Preset));
+    }
+
+    /**
+     * PTZ: aktuelle Position als Preset (1–99) speichern.
+     */
+    public function PTZSetPreset(int $Preset)
+    {
+        if (!BVIPPTZ::IsValidPreset($Preset)) {
+            echo $this->Translate('Preset must be between 1 and 99.') . PHP_EOL;
+            return false;
+        }
+        return $this->SendBicom(BVIPPTZ::SetPreset($Preset));
+    }
     public function RequestName()
     {
         $Line = $this->ReadPropertyInteger('Line');
@@ -219,6 +268,32 @@ class BVIPCamImages extends BVIPBase
      *
      * @param string $Ident Ident des Medienobjekts.
      */
+    /**
+     * Sendet einen BICOM-Befehl an den Videokanal dieser Instanz.
+     *
+     * @param string $Payload BICOM-Payload (siehe BVIPPTZ).
+     *
+     * @return bool True bei Erfolg.
+     */
+    private function SendBicom(string $Payload): bool
+    {
+        if (!$this->HasActiveParent()) {
+            echo $this->Translate('Instance has no active parent.') . PHP_EOL;
+            return false;
+        }
+        $RCPData = new RCPData();
+        $RCPData->Tag = RCPTag::TAG_BICOM_COMMAND;
+        $RCPData->DataType = RCPDataType::RCP_P_OCTET;
+        $RCPData->RW = RCPReadWrite::RCP_DO_WRITE;
+        $RCPData->Num = $this->ReadPropertyInteger('Line');
+        $RCPData->Payload = $Payload;
+        $RCPReplyData = $this->Send($RCPData);
+        if ($RCPReplyData->Error != RCPError::RCP_ERROR_NO_ERROR) {
+            echo $this->Translate('PTZ command failed') . ': ' . $this->Translate(RCPError::ToString($RCPReplyData->Error)) . PHP_EOL;
+            return false;
+        }
+        return true;
+    }
     private function DeleteMediaStream(string $Ident)
     {
         $MediaID = @$this->GetIDForIdent($Ident);

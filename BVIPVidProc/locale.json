@@ -2,7 +2,6 @@
     "translations": {
         "de": {
             "Videoline:": "Videokanal:",
-            "Rename instance": "Instanz umbenennen",
             "Read Device": "Gerät auslesen",
             "MOTION": "Bewegung",
             "GLOBAL_CHANGE": "Globale Änderung",
@@ -34,7 +33,10 @@
             "try later": "später versuchen",
             "Command specific error": "Kommando spezifischer Fehler",
             "Adress format error": "Adressformat Fehler",
-            "The selected video line does not exist on this device.": "Den gewählten Videokanal gibt es an diesem Gerät nicht."
+            "The selected video line does not exist on this device.": "Den gewählten Videokanal gibt es an diesem Gerät nicht.",
+            "Video line": "Videokanal",
+            "none": "keine",
+            "Rename instance automatically": "Instanz automatisch umbenennen"
         }
     }
 }

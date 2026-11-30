@@ -81,17 +81,8 @@ abstract class BVIPBase extends IPSModule
 
     protected function RegisterParent()
     {
-        $Config = json_decode(IPS_GetConfiguration($this->InstanceID), true);
-        $Line = (array_key_exists('Line', $Config)) ? '@' . $Config['Line'] : '';
-        $SplitterId = $this->IORegisterParent();
-        if ($SplitterId > 0) {
-            $IOId = @IPS_GetInstance($SplitterId)['ConnectionID'];
-            if ($IOId > 0) {
-                $this->SetSummary(IPS_GetProperty($IOId, 'Host') . $Line);
-                return;
-            }
-        }
-        $this->SetSummary(('none'));
+        $this->IORegisterParent();
+        $this->UpdateSummary(false);
     }
 
     /**
@@ -99,17 +90,46 @@ abstract class BVIPBase extends IPSModule
      */
     protected function IOChangeState($State)
     {
-        $Config = json_decode(IPS_GetConfiguration($this->InstanceID), true);
-        $Line = (array_key_exists('Line', $Config)) ? '@' . $Config['Line'] : '';
-        $SplitterId = $this->ParentID;
-        if ($SplitterId > 0) {
-            $IOId = @IPS_GetInstance($SplitterId)['ConnectionID'];
+        $this->UpdateSummary($State == IS_ACTIVE);
+    }
+
+    /**
+     * Zusammenfassung: Instanzen mit Videokanal zeigen den Kanal (bei aktiver Verbindung mit dem
+     * im Gerät hinterlegten Namen), alle anderen den Host des Geräts. Nur Anzeige, keine Datenquelle.
+     *
+     * @param bool $ReadName Kanalnamen vom Gerät lesen.
+     */
+    protected function UpdateSummary(bool $ReadName)
+    {
+        $ConfigJSON = @IPS_GetConfiguration($this->InstanceID);
+        if (!is_string($ConfigJSON)) {
+            return; // z. B. während eines Modul-Reloads
+        }
+        $Config = json_decode($ConfigJSON, true);
+        if (array_key_exists('Line', $Config)) {
+            $Summary = $this->Translate('Video line') . ' ' . $Config['Line'];
+            if ($ReadName && $this->HasActiveParent()) {
+                $RCPData = new RCPData();
+                $RCPData->Tag = RCPTag::TAG_CAMNAME;
+                $RCPData->DataType = RCPDataType::RCP_P_UNICODE;
+                $RCPData->RW = RCPReadWrite::RCP_DO_READ;
+                $RCPData->Num = (int) $Config['Line'];
+                $RCPReplyData = $this->Send($RCPData);
+                if (($RCPReplyData->Error == RCPError::RCP_ERROR_NO_ERROR) && is_string($RCPReplyData->Payload) && ($RCPReplyData->Payload != '')) {
+                    $Summary .= ' - ' . $RCPReplyData->Payload;
+                }
+            }
+            $this->SetSummary($Summary);
+            return;
+        }
+        $Host = '';
+        if ($this->ParentID > 0) {
+            $IOId = @IPS_GetInstance($this->ParentID)['ConnectionID'];
             if ($IOId > 0) {
-                $this->SetSummary(IPS_GetProperty($IOId, 'Host') . $Line);
-                return;
+                $Host = (string) IPS_GetProperty($IOId, 'Host');
             }
         }
-        $this->SetSummary(('none' . $Line));
+        $this->SetSummary(($Host == '') ? $this->Translate('none') : $Host);
     }
 
     abstract protected function RequestState();
@@ -147,6 +167,7 @@ abstract class BVIPBase extends IPSModule
                 throw new Exception($this->Translate('No valid answer.'), E_USER_NOTICE);
             }
             $RCPData = unserialize($answer);
+            $this->DecodeUTF8($RCPData); // Gegenstück zu EncodeUTF8 in BVIPSplitter::ForwardData
             $this->SendDebug('Response', $RCPData, 0);
         } catch (Exception $exc) {
             trigger_error($this->InstanceID . ':' . $this->Translate($exc->getMessage()), E_USER_NOTICE);

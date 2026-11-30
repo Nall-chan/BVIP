@@ -5,9 +5,9 @@ declare(strict_types=1);
 class RCPTag
 {
     //----------------------------------------------------------------------------//
-//------------------------------RCP-TAGs--------------------------------------//
-//----------------------------------------------------------------------------//
-//-------------------------------CONNECTION-----------------------------------//
+    //------------------------------RCP-TAGs--------------------------------------//
+    //----------------------------------------------------------------------------//
+    //-------------------------------CONNECTION-----------------------------------//
     const TAG_CLIENT_REGISTRATION = 0xff00; // read/write (P_OCTET)                                   **
     // payload
     //0x01,0x00,0x00,0x00
@@ -37,6 +37,8 @@ class RCPTag
     //-----------------------------IDENTIFICATION---------------------------------//
     const TAG_UNIT_NAME = 0x0024; // R/W (P_UNICODE)                                      **
     const TAG_UNIT_ID = 0x0025; // R/W (P_UNICODE)
+    const TAG_BICOM_COMMAND = 0x09a5; // W (P_OCTET) NUM = VideoLine, BICOM-Befehl an die Kamera (z. B. PTZ)
+    const TAG_PTZ_CONTROLLER_AVAILABLE = 0x0a51; // R (F_FLAG) NUM = VideoLine
     const TAG_CAMNAME = 0x0019; // R/W (P_UNICODE) NUM = VideoLine                      **
     const TAG_CAMNAME2 = 0x0a7e; // R/W (P_UNICODE) NUM = VideoLine                       **
     const TAG_HARDWARE_VERSION = 0x002e; // only Read (P_STRING)
@@ -45,8 +47,8 @@ class RCPTag
     const TAG_SERIAL_NUMBER = 0x0ae7; // only Read (P_OCTET)
     const TAG_CTN = 0x0aea; // only Read (P_STRING)
     //DEVICE_TYPE_IDS wozu ?
-// SUPPORTED_UPLOAD_TARGETS
-//----------------------------------TIME--------------------------------------//
+    // SUPPORTED_UPLOAD_TARGETS
+    //----------------------------------TIME--------------------------------------//
     /* {	BROWSER_DATETIME_FORMAT_VAL
       DATE_WDAY
       DATE_DAY
@@ -282,15 +284,15 @@ class RCPTag
     const TAG_NBR_OF_ALARM_IN = 0x01db; // veraltet only Read (T_DWORD)                              **
     const TAG_NBR_OF_ALARM_OUT = 0x01dc; //veraltet only Read (T_DWORD)                              **
     const TAG_NBR_OF_MOTION_DETECTORS = 0x09af; // only Read (T_DWORD)
-// HD_MGR_SIGNAL_ALARM
+    // HD_MGR_SIGNAL_ALARM
     const TAG_VIRTUAL_ALARM_STATE = 0x0a8b; // R/W(FLAG) 0=off, 1=Alarm num:Virtual Alarm Input **
     const TAG_SET_VIRTUAL_ALARM_ID = 0x0b41; // R/W (P_UNICODE) 32char   num:Virtual Alarm Input
     const TAG_NBR_OF_VIRTUAL_ALARMS = 0x0aed; // veraltet only Read (T_DWORD)
     const TAG_MANIPULATION_ALARM_STATE = 0x0af0; //only Read (FLAG) 0=off, 1=Alarm num: Manipulate Alarm Input
     const TAG_NBR_OF_MANIPULATION_ALARMS = 0x0af1; // only Read (T_DWORD)
     const TAG_RELAIS_NAME = 0x0109; // R/W Input Name (P_UNICODE) num:Relay             **
-//RELAIS_SWITCH
-//------------------------------SERIAL
+    //RELAIS_SWITCH
+    //------------------------------SERIAL
     const TAG_SERIAL_PORT_APP_VAL = 0x01f1;
     const TAG_SERIAL_PORT_RATE = 0x027e;
     const TAG_SERIAL_PORT_BITS = 0x027f;
@@ -541,6 +543,10 @@ class RCPTag
                 return 'UNIT_ID';
             case self::TAG_CAMNAME:
                 return 'CAMNAME';
+            case self::TAG_BICOM_COMMAND:
+                return 'BICOM_COMMAND';
+            case self::TAG_PTZ_CONTROLLER_AVAILABLE:
+                return 'PTZ_CONTROLLER_AVAILABLE';
             case self::TAG_CAMNAME2:
                 return 'CAMNAME2';
             case self::TAG_HARDWARE_VERSION:

@@ -14,7 +14,7 @@
         {
             "name": "Rename",
             "type": "CheckBox",
-            "caption": "Rename instance"
+            "caption": "Rename instance automatically"
         }
     ],
     "actions": [

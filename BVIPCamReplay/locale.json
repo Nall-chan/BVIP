@@ -2,7 +2,6 @@
     "translations": {
         "de": {
             "Videoline:": "Videokanal:",
-            "Rename instance": "Instanz umbenennen",
             "Videoline not valid.": "Videokanal ungültig.",
             "No active parent": "Keine aktive übergeordnete Instanz",
             "Firmware is not supported.": "Firmware nicht unterstützt",
@@ -25,7 +24,10 @@
             "try later": "später versuchen",
             "Command specific error": "Kommando spezifischer Fehler",
             "Adress format error": "Adressformat Fehler",
-            "The selected video line does not exist on this device.": "Den gewählten Videokanal gibt es an diesem Gerät nicht."
+            "The selected video line does not exist on this device.": "Den gewählten Videokanal gibt es an diesem Gerät nicht.",
+            "Video line": "Videokanal",
+            "none": "keine",
+            "Rename instance automatically": "Instanz automatisch umbenennen"
         }
     }
 }

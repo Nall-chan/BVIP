@@ -3,7 +3,7 @@
         {
             "name": "Rename",
             "type": "CheckBox",
-            "caption": "Rename variables"
+            "caption": "Rename variables automatically"
         }
     ],
     "actions": [
