@@ -30,6 +30,7 @@ Ermöglicht die Einbindung von RCP+ Geräten in IP-Symcon.
   - [2. Changelog](#2-changelog)
   - [3. Spenden](#3-spenden)
 - [6. Lizenz](#6-lizenz)
+- [7. Rechtliche Hinweise](#7-rechtliche-hinweise)
 
 ## 1. Funktionsumfang
 
@@ -103,7 +104,9 @@ Version 3.10:
 **Neue Funktionen**  
  - Splitter: RCP+ auch über HTTP oder HTTPS (Webserver des Gerätes), einschließlich Ereignissen. Protokoll, Port und Zertifikatsprüfung sind einstellbar  
  - Discovery: Zeigt die erreichbaren Protokolle mit den vom Gerät gemeldeten Ports an. Beim Anlegen wird das Protokoll gewählt  
- - Cam Images: Optional eigene Kachel mit dem Stream und PTZ-Steuerung (Steuerkreuz, Zoom, Preset-Tasten; Stream über Symcon, ohne Zugangsdaten im Browser). Vorschau der Medienobjekte im Formular. Ab Symcon 9.1 auch maximiert als eigene Kachel  
+ - Cam Images: Eigene Kachel (instanzspezifische Darstellung) mit dem Stream und PTZ-Steuerung (Steuerkreuz, Zoom, Preset-Tasten; Stream über Symcon, ohne Zugangsdaten im Browser). Vorschau der Medienobjekte im Formular. Ab Symcon 9.1 auch maximiert als eigene Kachel  
+ - Cam Images: Popup „Schwenk/Neige/Zoom“ mit Invertierung je Achse (für alle PTZ-Befehle), Größe und Deckkraft je Bedienelement sowie Geschwindigkeit je Achse für die Kachel  
+ - Serial Port: Eine deaktivierte Instanz stellt die Schnittstelle des Geräts nicht mehr auf „transparent“ um (geschah beim Neuladen der Module)  
  - Cam Images: PTZ-Steuerung `BVIP_PTZMove`, `BVIP_PTZStop`, `BVIP_PTZGotoPreset`, `BVIP_PTZSetPreset` und Bedienung im Formular (nach Bosch-Dokumentation; an einem Encoder mit seriellem PTZ-Protokoll ohne angeschlossenen Kopf geprüft). Kanäle ohne PTZ werden erkannt: PTZ gilt als vorhanden, wenn das Gerät einen PTZ-Controller für den Kanal meldet (Kameras mit eingebautem PTZ) oder eine serielle Schnittstelle auf ein PTZ-Protokoll eingestellt ist (Encoder mit externem Kopf)  
  - Videoanalyse: Alarm je VCA-Task (Regel) mit dem Namen aus dem Gerät, aktives VCA-Profil, schaltbarer VCA-Modus (`BVIP_SetVcaMode`), IVA-Zähler (`BVIP_ResetVcaCounters`), Zustand der VCA-Engine sowie Flammen-, Rauch- und Ausrichtungsalarm  
  - Kamera Aufzeichnung (bisher Cam Replay): Aufnahmezustand mit Auslöser und Aufnahme ein/aus (`BVIP_SetRecording`), auch für Aufzeichnung über einen VRM. Der Konfigurator bietet das Modul je Videokanal an  
@@ -159,3 +162,11 @@ Version 1.0:
 ## 6. Lizenz
 
   [Custom NC-SA](LICENSE)  
+
+## 7. Rechtliche Hinweise
+
+Diese Library ist ein privates, unabhängiges Projekt. Es besteht keine Verbindung zur IQSIGHT B.V. (Eindhoven, Niederlande; ehemals Bosch Video Systems), zur Keenfinity GmbH (München) oder zur Robert Bosch GmbH. Die Library wird von diesen Unternehmen weder unterstützt noch geprüft oder freigegeben.
+
+Die Kenntnisse über das RCP+-Protokoll stammen aus der Dokumentation („RCP Plus Reference“), die der frei verfügbaren Firmware der Kameras beiliegt.
+
+Bosch, IQSIGHT und Keenfinity sind Marken bzw. eingetragene Marken ihrer jeweiligen Inhaber. Sie werden hier nur verwendet, um die kompatiblen Geräte zu bezeichnen.

@@ -129,6 +129,12 @@ class RCPPlusSerialPort extends BVIPBase
         if ($State != IS_ACTIVE) {
             return;
         }
+        // Deaktivierte Instanz: Symcon führt ApplyChanges trotzdem aus (z. B. beim Neuladen der Module).
+        // Den Port dann nicht auf transparent umstellen, sonst geht eine andere Funktion (z. B. PTZ) verloren (live gesehen).
+        if (IPS_GetObject($this->InstanceID)['ObjectIsDisabled']) {
+            $this->SetStatus(IS_INACTIVE);
+            return;
+        }
         if ($this->GetNbrOfSerialPorts() < $this->ReadPropertyInteger(self::PropertyNumber)) {
             // Der Hinweis steht über Status 202 im Formular
             $this->SetStatus(IS_EBASE + 2);

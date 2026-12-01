@@ -32,16 +32,33 @@ class RCPPlusCameraImages extends BVIPLineBase
     private const PropertyJPEGQuality = 'JPEGQuality';
     private const PropertyRTSP = 'RTSP';
     private const PropertyStream = 'Stream';
-    private const PropertyTile = 'Tile';
-    private const PropertyTilePTZSpeed = 'TilePTZSpeed';
-    private const PropertyTileControlSize = 'TileControlSize';
-    private const PropertyTileControlOpacity = 'TileControlOpacity';
     private const PropertyTilePresets = 'TilePresets';
+    /** Bereich der PTZ-Einstellungen in form.json (wird ohne PTZ durch einen Hinweis ersetzt) */
+    private const FormPanelPTZ = 'PTZ control';
+    /** Steuerungsverhalten: Richtung je Achse umkehren (gilt für alle PTZ-Befehle) */
+    private const PropertyInvertPan = 'InvertPan';
+    private const PropertyInvertTilt = 'InvertTilt';
+    private const PropertyInvertZoom = 'InvertZoom';
+    /** Geschwindigkeit der Bedienung in der Kachel je Achse (Stufen des Geräts) */
+    private const PropertySpeedPan = 'SpeedPan';
+    private const PropertySpeedTilt = 'SpeedTilt';
+    private const PropertySpeedZoom = 'SpeedZoom';
+    /** Größe und Deckkraft der Bedienelemente der Kachel */
+    private const PropertyPanTiltWidth = 'PanTiltWidth';
+    private const PropertyPanTiltHeight = 'PanTiltHeight';
+    private const PropertyPanTiltOpacity = 'PanTiltOpacity';
+    private const PropertyZoomWidth = 'ZoomWidth';
+    private const PropertyZoomHeight = 'ZoomHeight';
+    private const PropertyZoomOpacity = 'ZoomOpacity';
+    /** Grenzen der Bedienelemente in Pixel bzw. Prozent */
+    private const ControlSizeMin = 20;
+    private const ControlSizeMax = 400;
+    private const ControlOpacityMin = 10;
+    private const ControlOpacityMax = 100;
     /**
-     * Darstellung der Instanz: Standard, eigene HTML-Kachel bzw. HTML-Kachel auch im Vollbild (ab 9.1).
+     * Darstellung der Instanz: eigene HTML-Kachel bzw. HTML-Kachel auch im Vollbild (ab 9.1).
      * Werte von INSTANCE_VISUALIZATION_TYPE_*; die Konstanten fehlen in älteren Versionen und werden nie direkt genutzt.
      */
-    private const VisualizationTypeDefault = 0;
     private const VisualizationTypeHTML = 1;
     private const VisualizationTypeHTMLFullscreen = 2;
     /** Gültigkeit des Tokens für den Stream über den Proxy von Symcon in Sekunden (wie im ONVIF-Modul) */
@@ -75,12 +92,19 @@ class RCPPlusCameraImages extends BVIPLineBase
         $this->RegisterPropertyInteger(self::PropertyJPEGQuality, 5);
         $this->RegisterPropertyBoolean(self::PropertyRTSP, true);
         $this->RegisterPropertyInteger(self::PropertyStream, 1);
-        // Eigene Kachel mit Stream und PTZ-Steuerung (aus: Standarddarstellung mit den Medienobjekten)
-        $this->RegisterPropertyBoolean(self::PropertyTile, false);
-        $this->RegisterPropertyInteger(self::PropertyTilePTZSpeed, 8);
-        $this->RegisterPropertyInteger(self::PropertyTileControlSize, 150);
-        $this->RegisterPropertyInteger(self::PropertyTileControlOpacity, 70);
         $this->RegisterPropertyInteger(self::PropertyTilePresets, 0);
+        $this->RegisterPropertyBoolean(self::PropertyInvertPan, false);
+        $this->RegisterPropertyBoolean(self::PropertyInvertTilt, false);
+        $this->RegisterPropertyBoolean(self::PropertyInvertZoom, false);
+        $this->RegisterPropertyInteger(self::PropertySpeedPan, 8);
+        $this->RegisterPropertyInteger(self::PropertySpeedTilt, 8);
+        $this->RegisterPropertyInteger(self::PropertySpeedZoom, BVIPPTZ::MaxSpeedZoom);
+        $this->RegisterPropertyInteger(self::PropertyPanTiltWidth, 100);
+        $this->RegisterPropertyInteger(self::PropertyPanTiltHeight, 100);
+        $this->RegisterPropertyInteger(self::PropertyPanTiltOpacity, 60);
+        $this->RegisterPropertyInteger(self::PropertyZoomWidth, 50);
+        $this->RegisterPropertyInteger(self::PropertyZoomHeight, 100);
+        $this->RegisterPropertyInteger(self::PropertyZoomOpacity, 60);
         $this->RegisterAttributeInteger(self::AttributePTZ, self::PTZUnknown);
     }
 
@@ -89,7 +113,8 @@ class RCPPlusCameraImages extends BVIPLineBase
      */
     public function ApplyChanges(): void
     {
-        $this->SetVisualizationType($this->ReadPropertyBoolean(self::PropertyTile) ? $this->GetTileVisualizationType() : self::VisualizationTypeDefault);
+        // Eigene Kachel immer anbieten: Ob sie oder die Medienobjekte (einzelnes Element, Liste) erscheinen, wählt der Nutzer in der Kachel-Visualisierung
+        $this->SetVisualizationType($this->GetTileVisualizationType());
         parent::ApplyChanges();
         if (IPS_GetKernelRunlevel() != KR_READY) {
             return;
@@ -111,20 +136,14 @@ class RCPPlusCameraImages extends BVIPLineBase
     {
         $Form = json_decode(parent::GetConfigurationForm(), true);
         $Media = [self::PropertyRTSP => self::MediaRTSP, self::PropertyMJPEG => self::MediaMJPEG];
-        // Startzustand wie das onChange in form.json: Die Einstellungen der PTZ-Steuerung nur mit eigener Kachel zeigen
-        $Tile = $this->ReadPropertyBoolean(self::PropertyTile);
         // Meldet das Gerät für diesen Kanal kein PTZ, ersetzt ein Hinweis die PTZ-Optionen
         $NoPTZ = ($this->ReadAttributeInteger(self::AttributePTZ) == self::PTZNo);
         foreach ($Form['elements'] as &$Element) {
-            if (($Element['type'] == 'ExpansionPanel') && (($Element['items'][1]['name'] ?? '') == self::PropertyTile)) {
+            if (($Element['type'] == 'ExpansionPanel') && (($Element['caption'] ?? '') == self::FormPanelPTZ)) {
                 if ($NoPTZ) {
                     $Element['items'] = [['type' => 'Label', 'caption' => 'The device reports no PTZ for this video line.']];
                     continue;
                 }
-                foreach ($Element['items'][2]['items'] as &$Item) {
-                    $Item['visible'] = $Tile;
-                }
-                unset($Item);
                 continue;
             }
             if (($Element['type'] != 'ExpansionPanel') || !isset($Element['items'][0]['name'], $Media[$Element['items'][0]['name']])) {
@@ -164,11 +183,9 @@ class RCPPlusCameraImages extends BVIPLineBase
             return str_replace('%%controls%%', '', file_get_contents(__DIR__ . '/tile.html'))
                 . '<script>window.tileData = ' . json_encode($this->GetTileData()) . ';</script>';
         }
-        $Size = min(max($this->ReadPropertyInteger(self::PropertyTileControlSize), 50), 400);
-        $Opacity = sprintf('%F', min(max($this->ReadPropertyInteger(self::PropertyTileControlOpacity), 10), 100) / 100);
         $Controls = '<div id="controls">'
-            . $this->GetControlSVG('ZoomControl.svg', (int) ($Size / 4), $Size, $Opacity)
-            . $this->GetControlSVG('PanTiltControl.svg', $Size, $Size, $Opacity)
+            . $this->GetControlSVG('ZoomControl.svg', self::PropertyZoomWidth, self::PropertyZoomHeight, self::PropertyZoomOpacity)
+            . $this->GetControlSVG('PanTiltControl.svg', self::PropertyPanTiltWidth, self::PropertyPanTiltHeight, self::PropertyPanTiltOpacity)
             . '</div>';
         $Presets = min(max($this->ReadPropertyInteger(self::PropertyTilePresets), 0), BVIPPTZ::MaxPreset);
         if ($Presets > 0) {
@@ -233,6 +250,10 @@ class RCPPlusCameraImages extends BVIPLineBase
             echo $this->Translate('Speed out of range. Pan and tilt: -15 to 15, zoom: -7 to 7.') . PHP_EOL;
             return false;
         }
+        // Steuerungsverhalten: z. B. für kopfüber montierte Kameras die Richtung je Achse umkehren
+        $Pan = $this->ReadPropertyBoolean(self::PropertyInvertPan) ? -$Pan : $Pan;
+        $Tilt = $this->ReadPropertyBoolean(self::PropertyInvertTilt) ? -$Tilt : $Tilt;
+        $Zoom = $this->ReadPropertyBoolean(self::PropertyInvertZoom) ? -$Zoom : $Zoom;
         return $this->SendBicom(BVIPPTZ::Move($Pan, $Tilt, $Zoom));
     }
 
@@ -285,7 +306,8 @@ class RCPPlusCameraImages extends BVIPLineBase
                 [$Axis, $Sign] = self::TileDirections[(string) $Value];
                 $Speed = [0, 0, 0];
                 $Max = ($Axis == 2) ? BVIPPTZ::MaxSpeedZoom : BVIPPTZ::MaxSpeedPanTilt;
-                $Speed[$Axis] = $Sign * min(max($this->ReadPropertyInteger(self::PropertyTilePTZSpeed), 1), $Max);
+                $Property = [self::PropertySpeedPan, self::PropertySpeedTilt, self::PropertySpeedZoom][$Axis];
+                $Speed[$Axis] = $Sign * min(max($this->ReadPropertyInteger($Property), 1), $Max);
                 $this->PTZMove($Speed[0], $Speed[1], $Speed[2]);
                 return true;
             case 'PTZStop':
@@ -320,13 +342,16 @@ class RCPPlusCameraImages extends BVIPLineBase
     }
 
     /**
-     * Bedienelement der Kachel (SVG aus dem ONVIF-Modul desselben Autors) mit Größe und Deckkraft.
+     * Bedienelement der Kachel (SVG aus dem ONVIF-Modul desselben Autors) mit Breite, Höhe und Deckkraft aus den Eigenschaften.
      */
-    private function GetControlSVG(string $File, int $Width, int $Height, string $Opacity): string
+    private function GetControlSVG(string $File, string $PropertyWidth, string $PropertyHeight, string $PropertyOpacity): string
     {
+        $Width = min(max($this->ReadPropertyInteger($PropertyWidth), self::ControlSizeMin), self::ControlSizeMax);
+        $Height = min(max($this->ReadPropertyInteger($PropertyHeight), self::ControlSizeMin), self::ControlSizeMax);
+        $Opacity = min(max($this->ReadPropertyInteger($PropertyOpacity), self::ControlOpacityMin), self::ControlOpacityMax) / 100;
         return str_replace(
             ['%%InstanceId%%', '%%width%%', '%%height', '%%opacity%%'],
-            [(string) $this->InstanceID, (string) $Width, (string) $Height, $Opacity],
+            [(string) $this->InstanceID, (string) $Width, (string) $Height, sprintf('%F', $Opacity)],
             file_get_contents(__DIR__ . '/' . $File)
         );
     }

@@ -228,48 +228,156 @@
             "items": [
                 {
                     "type": "Label",
-                    "caption": "The own tile shows the stream with PTZ controls. Without it, the tile visualization shows the media objects of the instance."
+                    "caption": "In the tile visualization, the instance-specific display shows the stream with PTZ controls; single element and list show the media objects."
                 },
                 {
-                    "name": "Tile",
-                    "type": "CheckBox",
-                    "caption": "Show PTZ control in own tile",
-                    "onChange": "IPS_UpdateFormField('TilePTZSpeed', 'visible', $Tile, $id);IPS_UpdateFormField('TileControlSize', 'visible', $Tile, $id);IPS_UpdateFormField('TileControlOpacity', 'visible', $Tile, $id);IPS_UpdateFormField('TilePresets', 'visible', $Tile, $id);"
-                },
-                {
-                    "type": "RowLayout",
-                    "items": [
-                        {
-                            "name": "TilePTZSpeed",
-                            "type": "NumberSpinner",
-                            "caption": "PTZ speed (1-15)",
-                            "minimum": 1,
-                            "maximum": 15
-                        },
-                        {
-                            "name": "TileControlSize",
-                            "type": "NumberSpinner",
-                            "caption": "Size of the PTZ controls",
-                            "suffix": "px",
-                            "minimum": 50,
-                            "maximum": 400
-                        },
-                        {
-                            "name": "TileControlOpacity",
-                            "type": "NumberSpinner",
-                            "caption": "Opacity of the PTZ controls",
-                            "suffix": "%",
-                            "minimum": 10,
-                            "maximum": 100
-                        },
-                        {
-                            "name": "TilePresets",
-                            "type": "NumberSpinner",
-                            "caption": "Preset buttons (0 = none)",
-                            "minimum": 0,
-                            "maximum": 99
-                        }
-                    ]
+                    "type": "PopupButton",
+                    "caption": "Pan/Tilt/Zoom",
+                    "popup": {
+                        "caption": "Pan/Tilt/Zoom",
+                        "items": [
+                            {
+                                "type": "ExpansionPanel",
+                                "caption": "Control behavior",
+                                "expanded": true,
+                                "items": [
+                                    {
+                                        "type": "Label",
+                                        "caption": "Applies to all PTZ commands (tile, form and scripts), e.g. for cameras mounted upside down."
+                                    },
+                                    {
+                                        "type": "RowLayout",
+                                        "items": [
+                                            {
+                                                "name": "InvertPan",
+                                                "type": "CheckBox",
+                                                "caption": "Invert pan"
+                                            },
+                                            {
+                                                "name": "InvertTilt",
+                                                "type": "CheckBox",
+                                                "caption": "Invert tilt"
+                                            },
+                                            {
+                                                "name": "InvertZoom",
+                                                "type": "CheckBox",
+                                                "caption": "Invert zoom"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "ExpansionPanel",
+                                "caption": "Instance-specific display (stream & control)",
+                                "expanded": true,
+                                "items": [
+                                    {
+                                        "type": "Label",
+                                        "caption": "Only for the instance-specific display in the tile visualization."
+                                    },
+                                    {
+                                        "type": "RowLayout",
+                                        "items": [
+                                            {
+                                                "name": "PanTiltWidth",
+                                                "type": "NumberSpinner",
+                                                "caption": "Width pan/tilt element",
+                                                "minimum": 20,
+                                                "maximum": 400,
+                                                "suffix": "px"
+                                            },
+                                            {
+                                                "name": "PanTiltHeight",
+                                                "type": "NumberSpinner",
+                                                "caption": "Height pan/tilt element",
+                                                "minimum": 20,
+                                                "maximum": 400,
+                                                "suffix": "px"
+                                            },
+                                            {
+                                                "name": "PanTiltOpacity",
+                                                "type": "NumberSpinner",
+                                                "caption": "Opacity pan/tilt element",
+                                                "minimum": 10,
+                                                "maximum": 100,
+                                                "suffix": "%"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "RowLayout",
+                                        "items": [
+                                            {
+                                                "name": "ZoomWidth",
+                                                "type": "NumberSpinner",
+                                                "caption": "Width zoom element",
+                                                "minimum": 20,
+                                                "maximum": 400,
+                                                "suffix": "px"
+                                            },
+                                            {
+                                                "name": "ZoomHeight",
+                                                "type": "NumberSpinner",
+                                                "caption": "Height zoom element",
+                                                "minimum": 20,
+                                                "maximum": 400,
+                                                "suffix": "px"
+                                            },
+                                            {
+                                                "name": "ZoomOpacity",
+                                                "type": "NumberSpinner",
+                                                "caption": "Opacity zoom element",
+                                                "minimum": 10,
+                                                "maximum": 100,
+                                                "suffix": "%"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "name": "TilePresets",
+                                        "type": "NumberSpinner",
+                                        "caption": "Preset buttons (0 = none)",
+                                        "minimum": 0,
+                                        "maximum": 99
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "ExpansionPanel",
+                                "caption": "Speed in the tile",
+                                "expanded": true,
+                                "items": [
+                                    {
+                                        "type": "RowLayout",
+                                        "items": [
+                                            {
+                                                "name": "SpeedPan",
+                                                "type": "NumberSpinner",
+                                                "caption": "Pan speed (1-15)",
+                                                "minimum": 1,
+                                                "maximum": 15
+                                            },
+                                            {
+                                                "name": "SpeedTilt",
+                                                "type": "NumberSpinner",
+                                                "caption": "Tilt speed (1-15)",
+                                                "minimum": 1,
+                                                "maximum": 15
+                                            },
+                                            {
+                                                "name": "SpeedZoom",
+                                                "type": "NumberSpinner",
+                                                "caption": "Zoom speed (1-7)",
+                                                "minimum": 1,
+                                                "maximum": 7
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
                 }
             ]
         },

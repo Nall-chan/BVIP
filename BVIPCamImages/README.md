@@ -30,7 +30,7 @@ Stream eines Videokanals als Medienobjekt, eigene Kachel und PTZ-Steuerung.
 ## 1. Funktionsumfang
 
 - Medienobjekt für den RTSP-Stream (H.264, Kachel-Visualisierung) und/oder den MJPEG-Stream (HTTP, klassisches WebFront). Die Zugangsdaten stammen aus dem Splitter und stehen nur im Medienobjekt.
-- Eigene Kachel mit dem Stream und PTZ-Steuerung (Steuerkreuz, Zoom, Preset-Tasten).
+- Eigene Kachel (instanzspezifische Darstellung) mit dem Stream und PTZ-Steuerung (Steuerkreuz, Zoom, Preset-Tasten).
 - PTZ-Befehle (nach Bosch-Dokumentation). PTZ gilt als vorhanden, wenn das Gerät für den Videokanal einen PTZ-Controller meldet (Kamera mit eingebautem PTZ) oder eine serielle Schnittstelle des Geräts auf ein PTZ-Protokoll eingestellt ist (Encoder mit externem Kopf, nicht „Transparent“ oder „Terminal“). Die Schnittstelle gilt dann für alle Videokanäle: Der Encoder spricht den Kopf jedes Kanals über die eingestellte Kamera-ID an (erster Videoeingang = Kamera-ID, jeder weitere Eingang eine ID höher). Ist beides nicht der Fall, zeigt das Formular statt der PTZ-Optionen einen Hinweis, die eigene Kachel nur den Stream, und die PTZ-Befehle melden „Diese Kamera hat kein PTZ.“
 
 ## 2. Voraussetzungen
@@ -57,11 +57,19 @@ Die Instanz wird am einfachsten über den [RCP Plus Konfigurator](../BVIPConfigu
 | Medienobjekt anlegen (MJPEG) | MJPEG | boolean | false | Medienobjekt für den MJPEG-Stream; abwählen löscht das Medienobjekt |
 | Bildgröße | JPEGSize | string | XL | `S`, `M`, `L`, `XL` oder `720P` |
 | Qualität | JPEGQuality | integer | 5 | `1` (beste) bis `32` (geringste) |
-| PTZ-Steuerung in eigener Kachel anzeigen | Tile | boolean | false | Eigene Kachel mit dem Stream und PTZ-Steuerung (Bereich „PTZ-Steuerung“). Ohne die Option zeigt die Kachel-Visualisierung die Medienobjekte der Instanz |
-| PTZ-Geschwindigkeit | TilePTZSpeed | integer | 8 | Geschwindigkeit der Bedienung in der Kachel (1–15, Zoom höchstens 7), nur mit eigener Kachel |
-| Größe der PTZ-Bedienelemente | TileControlSize | integer | 150 | in Pixel (50–400), nur mit eigener Kachel |
-| Deckkraft der PTZ-Bedienelemente | TileControlOpacity | integer | 70 | in Prozent (10–100), nur mit eigener Kachel |
-| Preset-Tasten | TilePresets | integer | 0 | Anzahl der Tasten für die Presets 1 bis n (`0` = keine), nur mit eigener Kachel |
+| Invertiere Schwenken | InvertPan | boolean | false | Popup „Schwenk/Neige/Zoom“: kehrt die Richtung um; gilt für alle PTZ-Befehle (Kachel, Formular, Skripte) |
+| Invertiere Neigen | InvertTilt | boolean | false | wie oben, für Neigen |
+| Invertiere Zoom | InvertZoom | boolean | false | wie oben, für Zoom |
+| Breite Schwenk/Neige-Element | PanTiltWidth | integer | 100 | in Pixel (20–400), nur für die instanzspezifische Darstellung |
+| Höhe Schwenk/Neige-Element | PanTiltHeight | integer | 100 | in Pixel (20–400), nur für die instanzspezifische Darstellung |
+| Deckkraft Schwenk/Neige-Element | PanTiltOpacity | integer | 60 | in Prozent (10–100), nur für die instanzspezifische Darstellung |
+| Breite Zoom-Element | ZoomWidth | integer | 50 | in Pixel (20–400), nur für die instanzspezifische Darstellung |
+| Höhe Zoom-Element | ZoomHeight | integer | 100 | in Pixel (20–400), nur für die instanzspezifische Darstellung |
+| Deckkraft Zoom-Element | ZoomOpacity | integer | 60 | in Prozent (10–100), nur für die instanzspezifische Darstellung |
+| Preset-Tasten | TilePresets | integer | 0 | Anzahl der Tasten für die Presets 1 bis n (`0` = keine), nur für die instanzspezifische Darstellung |
+| Schwenkgeschwindigkeit | SpeedPan | integer | 8 | Geschwindigkeit der Bedienung in der Kachel (1–15) |
+| Neigegeschwindigkeit | SpeedTilt | integer | 8 | Geschwindigkeit der Bedienung in der Kachel (1–15) |
+| Zoomgeschwindigkeit | SpeedZoom | integer | 7 | Geschwindigkeit der Bedienung in der Kachel (1–7) |
 
 Beispiel für das Ändern einer Eigenschaft per Skript:
 
@@ -83,10 +91,10 @@ IPS_ApplyChanges(12345);
 
 ### Kachel Visualisierung
 
-Ohne weitere Einstellung zeigt die Kachel der Instanz ihre Medienobjekte. Mit „PTZ-Steuerung in eigener Kachel anzeigen“ (Bereich „PTZ-Steuerung“) zeigt die Instanz stattdessen den Stream des RTSP-Medienobjekts (ohne RTSP das MJPEG-Medienobjekt) mit Zoom und Steuerkreuz über dem Bild: Gedrückt halten bewegt die Kamera, Loslassen stoppt sie. Der Stream läuft über Symcon, die Zugangsdaten erreichen den Browser nicht. Ab Symcon 9.1 zeigt auch die maximierte Kachel Stream und PTZ-Steuerung, davor nur die Kachel im Raster.
+Die Darstellung der Kachel wird in der Kachel-Visualisierung gewählt: „Einzelnes Element“ und „Liste“ zeigen die Medienobjekte, die „Instanzspezifische Darstellung“ zeigt den Stream des RTSP-Medienobjekts (ohne RTSP das MJPEG-Medienobjekt) mit Zoom und Steuerkreuz über dem Bild: Gedrückt halten bewegt die Kamera, Loslassen stoppt sie. Der Stream läuft über Symcon, die Zugangsdaten erreichen den Browser nicht. Ab Symcon 9.1 zeigt auch die maximierte Kachel Stream und PTZ-Steuerung, davor nur die Kachel im Raster.
 
 > [!NOTE]
-> Die PTZ-Bedienung ist nach der Bosch-Dokumentation umgesetzt. Geprüft wurde sie an einem Encoder mit seriellem PTZ-Protokoll, aber ohne angeschlossenen Kopf: Das Gerät nimmt die Befehle an, die Bewegung selbst ist ungetestet.
+> Die PTZ-Bedienung ist nach der Bosch-Dokumentation umgesetzt. Geprüft wurde sie an einem Encoder mit seriellem PTZ-Protokoll, aber ohne angeschlossenen Kopf: Das Gerät nimmt die Befehle an, die Bedienung in der Kachel (Raster und maximiert) funktioniert, die Bewegung eines Kopfes ist ungetestet.
 
 ### WebFront Visualisierung
 
