@@ -1,5 +1,5 @@
 [![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
-[![Version](https://img.shields.io/badge/Modul%20Version-3.10-blue.svg)]()
+[![Version](https://img.shields.io/badge/Modul%20Version-3.11-blue.svg)]()
 [![License](https://img.shields.io/badge/License-Custom--NC--SA-green.svg)](#10-lizenz)  
 [![Version](https://img.shields.io/badge/Symcon%20Version-9.0%20%3E-green.svg)](https://www.symcon.de/de/service/dokumentation/)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
@@ -31,7 +31,7 @@ Stream eines Videokanals als Medienobjekt, eigene Kachel und PTZ-Steuerung.
 
 - Medienobjekt für den RTSP-Stream (H.264, Kachel-Visualisierung) und/oder den MJPEG-Stream (HTTP, klassisches WebFront). Die Zugangsdaten stammen aus dem Splitter und stehen nur im Medienobjekt.
 - Snapshot: Ein JPEG-Bild des Videokanals als Bild-Medienobjekt, alle x Sekunden oder per Skript (`BVIP_UpdateImage`). Bildgröße und Qualität sind getrennt vom MJPEG-Stream einstellbar.
-- MJPEG-Stream und Snapshot nutzen das Protokoll des Splitters: HTTP bzw. HTTPS mit dessen Port (bei HTTPS mit dessen Zertifikatsprüfung). Steht der Splitter auf RCP+, fragt die Instanz beim Verbinden die Ports des Geräts ab und nimmt HTTP, wenn es eingeschaltet ist, sonst HTTPS (ohne Zertifikatsprüfung). Dafür braucht der Benutzer des Splitters das Recht „service“; sonst gilt HTTP auf Port 80. Ob Symcon einen MJPEG-Stream über HTTPS mit dem Zertifikat des Geräts annimmt, liegt außerhalb des Moduls.
+- MJPEG-Stream und Snapshot nutzen das Protokoll des Splitters: HTTP bzw. HTTPS mit dessen Port (bei HTTPS mit der Zertifikatsprüfung der I/O-Instanz). Steht der Splitter auf RCP+, fragt die Instanz beim Verbinden die Ports des Geräts ab und nimmt HTTP, wenn es eingeschaltet ist, sonst HTTPS (ohne Zertifikatsprüfung). Dafür braucht der Benutzer des Splitters das Recht „service“; sonst gilt HTTP auf Port 80. Ob Symcon einen MJPEG-Stream über HTTPS mit dem Zertifikat des Geräts annimmt, liegt außerhalb des Moduls.
 - Eigene Kachel (instanzspezifische Darstellung) mit dem Stream und PTZ-Steuerung (Steuerkreuz, Zoom, Preset-Tasten).
 - PTZ-Befehle (nach Bosch-Dokumentation). PTZ gilt als vorhanden, wenn das Gerät für den Videokanal einen PTZ-Controller meldet (Kamera mit eingebautem PTZ) oder eine serielle Schnittstelle des Geräts auf ein PTZ-Protokoll eingestellt ist (Encoder mit externem Kopf, nicht „Transparent“ oder „Terminal“). Die Schnittstelle gilt dann für alle Videokanäle: Der Encoder spricht den Kopf jedes Kanals über die eingestellte Kamera-ID an (erster Videoeingang = Kamera-ID, jeder weitere Eingang eine ID höher). Ist beides nicht der Fall, zeigt das Formular statt der PTZ-Optionen einen Hinweis, die eigene Kachel nur den Stream, und die PTZ-Befehle melden „Diese Kamera hat kein PTZ.“
 

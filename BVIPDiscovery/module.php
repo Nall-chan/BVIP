@@ -52,6 +52,16 @@ class RCPPlusDiscovery extends IPSModuleStrict
     /** UDP-Port und Wartezeit in Sekunden für die Antworten auf den Scan (Geräte antworten innerhalb von 2 s) */
     private const ScanPort = 1757;
     private const ScanTimeout = 2.5;
+    /**
+     * Zugangsdaten für neue Splitter als Attribute (wie ONVIF Discovery): Sie sind keine Konfiguration der Discovery,
+     * werden im Bereich Aktionen gespeichert und die Liste danach neu geladen. Bis 3.10 Beta waren es Eigenschaften (Migrate).
+     */
+    private const AttributeUser = 'User';
+    private const AttributePassword = 'Password';
+    /** Aktion zum Speichern der Zugangsdaten aus dem Formular */
+    private const ActionSaveCredentials = 'SaveCredentials';
+    /** Name des Configurator-Elements in form.json */
+    private const FormConfigurator = 'Discovery';
 
     /**
      * Interne Funktion des SDK.
@@ -59,8 +69,49 @@ class RCPPlusDiscovery extends IPSModuleStrict
     public function Create(): void
     {
         parent::Create();
-        $this->RegisterPropertyString(BVIPProperty::User, 'service');
-        $this->RegisterPropertyString(BVIPProperty::Password, '');
+        $this->RegisterAttributeString(self::AttributeUser, 'service');
+        $this->RegisterAttributeString(self::AttributePassword, '');
+    }
+
+    /**
+     * Interne Funktion des SDK. Übernimmt die bisherigen Eigenschaften User/Password in die Attribute.
+     */
+    public function Migrate(string $JSONData): string
+    {
+        parent::Migrate($JSONData);
+        $Data = json_decode($JSONData);
+        if (!isset($Data->configuration) || !property_exists($Data->configuration, BVIPProperty::User)) {
+            return '';
+        }
+        if (!isset($Data->attributes) || !is_object($Data->attributes)) {
+            $Data->attributes = new stdClass();
+        }
+        $Data->attributes->{self::AttributeUser} = (string) $Data->configuration->{BVIPProperty::User};
+        $Data->attributes->{self::AttributePassword} = (string) ($Data->configuration->{BVIPProperty::Password} ?? '');
+        unset($Data->configuration->{BVIPProperty::User}, $Data->configuration->{BVIPProperty::Password});
+        return json_encode($Data);
+    }
+
+    /**
+     * Interne Funktion des SDK. Speichert die Zugangsdaten aus dem Formular (Wert: urlencode(Benutzer):urlencode(Passwort)).
+     */
+    public function RequestAction(string $Ident, mixed $Value): void
+    {
+        if ($Ident != self::ActionSaveCredentials) {
+            echo $this->Translate('Invalid Ident') . PHP_EOL;
+            return;
+        }
+        $Data = explode(':', (string) $Value, 2);
+        $User = urldecode($Data[0]);
+        $Password = urldecode($Data[1] ?? '');
+        // Login-Format laut RCP+-Doku: Benutzer ohne Leerzeichen, ':' und '+' (wie im Splitter)
+        if (($User == '') || preg_match('/[\s:+]/', $User)) {
+            echo $this->Translate('Invalid user name. Spaces, colons and plus signs are not allowed.') . PHP_EOL;
+            return;
+        }
+        $this->WriteAttributeString(self::AttributeUser, $User);
+        $this->WriteAttributeString(self::AttributePassword, $Password);
+        $this->ReloadForm();
     }
 
     /**
@@ -110,16 +161,23 @@ class RCPPlusDiscovery extends IPSModuleStrict
             ];
             // Vorhandenen Konfigurator über Host und einen der gemeldeten Ports zuordnen
             // (mehrere Geräte können dieselbe IP mit unterschiedlichen Ports nutzen, z. B. VRM und Streaming Gateway)
+            $Existing = null;
             foreach ($Configurators as $InstanceID => $Config) {
                 if (($Config['Host'] == $Host) && in_array($Config['Port'], $Reported, true)) {
                     $Value['instanceID'] = $InstanceID;
                     $Value['name'] = IPS_GetLocation($InstanceID);
+                    $Existing = $Config;
                     unset($Configurators[$InstanceID]);
                     break;
                 }
             }
-            if (count($Available) > 0) {
-                $Value['create'] = $this->GetCreate($Host, $Available, $Name);
+            if ($Existing !== null) {
+                // Bestand: nur die festlegenden Werte und Empfehlungen zum Protokoll der vorhandenen Kette,
+                // damit die Liste echte Abweichungen zeigt (z. B. IO geschlossen). Optionale Werte gehören dem Nutzer.
+                $Value['create'] = $this->GetCreate($Host, [$Existing['Transport'] => $Existing['Port']], $Name, true);
+            } elseif (count($Available) > 0) {
+                // Neu: vollständige Vorgaben, Auswahl zwischen den erreichbaren Protokollen
+                $Value['create'] = $this->GetCreate($Host, $Available, $Name, false);
             }
             $Values[] = $Value;
         }
@@ -135,7 +193,17 @@ class RCPPlusDiscovery extends IPSModuleStrict
                 'name'          => IPS_GetLocation($InstanceID)
             ];
         }
-        $Form['actions'][0]['values'] = $Values;
+        foreach ($Form['actions'] as &$Action) {
+            if (($Action['name'] ?? '') == self::FormConfigurator) {
+                $Action['values'] = $Values;
+            }
+            if (($Action['name'] ?? '') == 'Credentials') {
+                // Zugangsdaten für neue Geräte vorbelegen (wie ONVIF Discovery)
+                $Action['items'][1]['items'][0]['value'] = $this->ReadAttributeString(self::AttributeUser);
+                $Action['items'][1]['items'][1]['value'] = $this->ReadAttributeString(self::AttributePassword);
+            }
+        }
+        unset($Action);
         $this->SendDebug('FORM', count($Values) . ' entries', 0); // kein json_encode: enthält Zugangsdaten
         return json_encode($Form);
     }
@@ -214,26 +282,42 @@ class RCPPlusDiscovery extends IPSModuleStrict
      * Erzeugt die Anlage der Kette Konfigurator → Splitter → Client Socket.
      * Bei mehreren möglichen Protokollen wählt der Nutzer beim Anlegen aus (Variante 3 des Configurator-Elements).
      *
+     * Neu: vollständige Vorgaben inkl. Zugangsdaten der Discovery und (bei HTTPS) Zertifikatsprüfung aus, damit die Kette sofort verbindet.
+     * Bestand: nur festlegende Werte (Host, Port, Protokoll) und Empfehlungen (Open); optionale Werte wie Zugangsdaten und
+     * Zertifikatsprüfung gehören dem Nutzer und erscheinen sonst als Abweichung.
+     *
      * @param string $Host      Adresse des Geräts.
-     * @param array  $Available Protokoll => Port der erreichbaren Protokolle.
+     * @param array  $Available Protokoll => Port (neu: erreichbare Protokolle, Bestand: Protokoll der vorhandenen Kette).
      * @param string $Name      Name der neuen Konfigurator-Instanz.
+     * @param bool   $Existing  Gerät hat schon einen Konfigurator (Bestand).
      *
      * @return array create-Parameter des Configurator-Elements.
      */
-    private function GetCreate(string $Host, array $Available, string $Name): array
+    private function GetCreate(string $Host, array $Available, string $Name, bool $Existing): array
     {
         $Creates = [];
         foreach ($Available as $Transport => $Port) {
+            if (!array_key_exists($Transport, self::Protocols)) {
+                continue;
+            }
             $IOConfig = [
                 'Host'   => $Host,
                 'Port'   => $Port,
                 'Open'   => true,
                 'UseSSL' => ($Transport == 2)
             ];
-            if ($Transport == 2) {
-                // Zertifikate der 'Bosch ST Root CA' sind nicht öffentlich bekannt, Prüfung wie im Splitter standardmäßig aus
-                $IOConfig['VerifyPeer'] = false;
-                $IOConfig['VerifyHost'] = false;
+            $SplitterConfig = [
+                'Transport' => $Transport,
+                'Port'      => ($Port == self::Protocols[$Transport]['Default']) ? 0 : $Port
+            ];
+            if (!$Existing) {
+                if ($Transport == 2) {
+                    // Zertifikate der 'Bosch ST Root CA' sind nicht öffentlich bekannt, ohne diese Vorgabe verbindet der IO nicht
+                    $IOConfig['VerifyPeer'] = false;
+                    $IOConfig['VerifyHost'] = false;
+                }
+                $SplitterConfig[BVIPProperty::User] = $this->ReadAttributeString(self::AttributeUser);
+                $SplitterConfig[BVIPProperty::Password] = $this->ReadAttributeString(self::AttributePassword);
             }
             $Creates[self::Protocols[$Transport]['Caption'] . ' (Port ' . $Port . ')'] = [
                 [
@@ -243,13 +327,7 @@ class RCPPlusDiscovery extends IPSModuleStrict
                 ],
                 [
                     'moduleID'      => self::ModuleSplitter,
-                    'configuration' => [
-                        'User'              => $this->ReadPropertyString('User'),
-                        'Password'          => $this->ReadPropertyString('Password'),
-                        'Transport'         => $Transport,
-                        'Port'              => ($Port == self::Protocols[$Transport]['Default']) ? 0 : $Port,
-                        'VerifyCertificate' => false
-                    ]
+                    'configuration' => $SplitterConfig
                 ],
                 [
                     'moduleID'      => self::ModuleClientSocket,
@@ -266,7 +344,7 @@ class RCPPlusDiscovery extends IPSModuleStrict
     /**
      * Liefert die vorhandenen Konfiguratoren mit Host und Port ihres Client Socket (nur lesend).
      *
-     * @return array InstanzID => ['Host' => string, 'Port' => int]
+     * @return array InstanzID => ['Host' => string, 'Port' => int, 'Transport' => int] (Port des IO, Protokoll des Splitters)
      */
     private function GetExistingConfigurators(): array
     {
@@ -281,8 +359,9 @@ class RCPPlusDiscovery extends IPSModuleStrict
                 continue;
             }
             $Result[$InstanceID] = [
-                'Host' => (string) IPS_GetProperty($IO, 'Host'),
-                'Port' => (int) IPS_GetProperty($IO, 'Port')
+                'Host'      => (string) IPS_GetProperty($IO, 'Host'),
+                'Port'      => (int) IPS_GetProperty($IO, 'Port'),
+                'Transport' => (int) @IPS_GetProperty($Splitter, 'Transport')
             ];
         }
         return $Result;

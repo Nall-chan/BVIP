@@ -9,7 +9,6 @@
             "Host and 'Open' are set in the I/O instance (Client Socket).": "Host und „Aktiv“ werden in der I/O-Instanz (Client Socket) eingestellt.",
             "Protocol": "Protokoll",
             "Port (0 = default)": "Port (0 = Standard)",
-            "Verify certificate": "Zertifikat prüfen",
             "Interface is open": "Verbindung hergestellt",
             "Interface is closed": "Verbindung geschlossen",
             "Interface is an error state. Please check message log for more information.": "Verbindung fehlerhaft. Bitte Meldungprotokoll prüfen für mehr Informationen.",

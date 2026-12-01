@@ -1,5 +1,5 @@
 [![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
-[![Version](https://img.shields.io/badge/Modul%20Version-3.10-blue.svg)]()
+[![Version](https://img.shields.io/badge/Modul%20Version-3.11-blue.svg)]()
 [![License](https://img.shields.io/badge/License-Custom--NC--SA-green.svg)](#10-lizenz)  
 [![Version](https://img.shields.io/badge/Symcon%20Version-9.0%20%3E-green.svg)](https://www.symcon.de/de/service/dokumentation/)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
@@ -53,7 +53,6 @@ Die Schaltfläche **I/O-Instanz öffnen** öffnet den übergeordneten Client Soc
 | :---------- | :--- | :-- | :----------- | :----------- |
 | Protokoll | Transport | integer | 0 | `0` = RCP+ (TCP-Port 1756), `1` = HTTP, `2` = HTTPS |
 | Port | Port | integer | 0 | `0` = Standard des Protokolls (1756, 80 bzw. 443), sonst der verwendete Port (1–65535), z. B. 8080 |
-| Zertifikat prüfen | VerifyCertificate | boolean | false | Nur bei HTTPS sichtbar: Zertifikat und Hostnamen des Geräts prüfen |
 | Benutzer | User | string | service | Benutzer am Gerät (Bereich „Zugangsdaten“). Standardbenutzer: `service`, `user`, `live`. Ohne Leerzeichen, `:` und `+` |
 | Passwort | Password | string |  | Passwort des Benutzers |
 
@@ -65,7 +64,7 @@ IPS_ApplyChanges(12345);
 ```
 
 > [!NOTE]
-> Die Geräte nutzen Zertifikate der „Bosch ST Root CA“, die in keinem öffentlichen Zertifikatsspeicher enthalten ist. Daher ist „Zertifikat prüfen“ standardmäßig deaktiviert. Der Aufbau einer HTTPS-Verbindung kann bei manchen Geräten mehrere Sekunden dauern.
+> Die Geräte nutzen Zertifikate der „Bosch ST Root CA“, die in keinem öffentlichen Zertifikatsspeicher enthalten ist. Die Zertifikatsprüfung wird deshalb in der I/O-Instanz (Client Socket, „Zertifikat prüfen“/„Hostnamen prüfen“) eingestellt; die Discovery legt sie ausgeschaltet an. Der Aufbau einer HTTPS-Verbindung kann bei manchen Geräten mehrere Sekunden dauern.
 
 **Status der Instanz**
 

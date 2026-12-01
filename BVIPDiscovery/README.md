@@ -1,5 +1,5 @@
 [![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
-[![Version](https://img.shields.io/badge/Modul%20Version-3.10-blue.svg)]()
+[![Version](https://img.shields.io/badge/Modul%20Version-3.11-blue.svg)]()
 [![License](https://img.shields.io/badge/License-Custom--NC--SA-green.svg)](#10-lizenz)  
 [![Version](https://img.shields.io/badge/Symcon%20Version-9.0%20%3E-green.svg)](https://www.symcon.de/de/service/dokumentation/)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
@@ -48,17 +48,7 @@ Die Instanz ist im Dialog „Instanz hinzufügen“ unter dem Hersteller „BOSC
 
 ![Config](imgs/config.png)  
 
-| Eigenschaft | Name | Typ | Standardwert | Beschreibung |
-| :---------- | :--- | :-- | :----------- | :----------- |
-| Benutzer | User | string | service | Benutzer für neu angelegte Splitter. Standardbenutzer: `service`, `user`, `live`. Ohne Leerzeichen, `:` und `+` |
-| Passwort | Password | string |  | Passwort für neu angelegte Splitter |
-
-Beispiel für das Ändern einer Eigenschaft per Skript:
-
-```php
-IPS_SetProperty(12345, 'User', 'service');
-IPS_ApplyChanges(12345);
-```
+Die Instanz hat keine Eigenschaften. Im Bereich „Zugangsdaten“ werden Benutzer und Passwort für neu angelegte Splitter eingetragen und mit „Speichern & Neu laden“ übernommen; danach wird die Liste neu geladen. Standardbenutzer der Geräte: `service`, `user`, `live`. Der Benutzer darf keine Leerzeichen, `:` und `+` enthalten. Vorhandene Splitter behalten ihre Zugangsdaten.
 
 ## 5. Statusvariablen
 

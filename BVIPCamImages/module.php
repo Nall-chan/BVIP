@@ -13,7 +13,7 @@ require_once __DIR__ . '/../libs/BVIPLineBase.php';
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2026 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
- * @version       3.10
+ * @version       3.11
  *
  */
 
@@ -581,7 +581,8 @@ class RCPPlusCameraImages extends BVIPLineBase
             case BVIPTransport::HTTPS:
                 $Scheme = 'https';
                 $Port = ($Port > 0) ? $Port : BVIPTransport::DefaultPortHTTPS;
-                $Verify = (bool) IPS_GetProperty($this->ParentID, BVIPProperty::VerifyCertificate);
+                // Zertifikatsprüfung wie im IO (Client Socket) eingestellt
+                $Verify = (bool) IPS_GetProperty($IOId, 'VerifyPeer');
                 break;
             case BVIPTransport::HTTP:
                 $Scheme = 'http';

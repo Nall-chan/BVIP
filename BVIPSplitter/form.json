@@ -22,7 +22,6 @@
                     "name": "Transport",
                     "type": "Select",
                     "caption": "Protocol",
-                    "onChange": "IPS_RequestAction($id, 'FormTransport', $Transport);",
                     "options": [
                         {
                             "caption": "RCP+",
@@ -44,11 +43,6 @@
                     "caption": "Port (0 = default)",
                     "minimum": 0,
                     "maximum": 65535
-                },
-                {
-                    "name": "VerifyCertificate",
-                    "type": "CheckBox",
-                    "caption": "Verify certificate"
                 }
             ]
         },

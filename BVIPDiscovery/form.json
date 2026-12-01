@@ -1,27 +1,39 @@
 {
-    "elements": [
+    "elements": [],
+    "actions": [
         {
-            "type": "Label",
-            "caption": "Credentials for new devices. Default users of the devices: service, user, live"
-        },
-        {
-            "type": "RowLayout",
+            "type": "ExpansionPanel",
+            "name": "Credentials",
+            "caption": "Credentials",
+            "expanded": true,
             "items": [
                 {
-                    "name": "User",
-                    "type": "ValidationTextBox",
-                    "caption": "User",
-                    "validate": "^[^\\s:+]+$"
+                    "type": "Label",
+                    "caption": "Credentials for new devices. Default users of the devices: service, user, live"
                 },
                 {
-                    "name": "Password",
-                    "type": "PasswordTextBox",
-                    "caption": "Password"
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "name": "User",
+                            "type": "ValidationTextBox",
+                            "caption": "User",
+                            "validate": "^[^\\s:+]+$"
+                        },
+                        {
+                            "name": "Password",
+                            "type": "PasswordTextBox",
+                            "caption": "Password"
+                        },
+                        {
+                            "type": "Button",
+                            "caption": "Save & Reload",
+                            "onClick": "IPS_RequestAction($id, 'SaveCredentials', urlencode($User) . ':' . urlencode($Password));"
+                        }
+                    ]
                 }
             ]
-        }
-    ],
-    "actions": [
+        },
         {
             "type": "Configurator",
             "name": "Discovery",

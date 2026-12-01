@@ -1,11 +1,11 @@
 [![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
-[![Version](https://img.shields.io/badge/Modul%20Version-3.10-blue.svg)]()
+[![Version](https://img.shields.io/badge/Modul%20Version-3.11-blue.svg)]()
 [![License](https://img.shields.io/badge/License-Custom--NC--SA-green.svg)](#6-lizenz)  
 [![Version](https://img.shields.io/badge/Symcon%20Version-9.0%20%3E-green.svg)](https://www.symcon.de/de/service/dokumentation/)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
 
 # Symcon-Library: RCP Plus für Bosch- und iqsight-Videogeräte <!-- omit in toc -->
-Ermöglicht die Einbindung von RCP+ Geräten in IP-Symcon.  
+Ermöglicht die Einbindung von RCP+ Geräten in Symcon.  
 
 ## Dokumentation <!-- omit in toc -->
 
@@ -24,7 +24,7 @@ Ermöglicht die Einbindung von RCP+ Geräten in IP-Symcon.
   - [RCP Plus Virtuelle Eingänge](#rcp-plus-virtuelle-eingänge)
 - [2. Voraussetzungen](#2-voraussetzungen)
 - [3. Software-Installation](#3-software-installation)
-- [4. Einrichten der Instanzen in IP-Symcon](#4-einrichten-der-instanzen-in-ip-symcon)
+- [4. Einrichten der Instanzen in Symcon](#4-einrichten-der-instanzen-in-symcon)
 - [5. Anhang](#5-anhang)
   - [1. GUID der Module](#1-guid-der-module)
   - [2. Changelog](#2-changelog)
@@ -55,7 +55,7 @@ Ermöglicht die Einbindung von RCP+ Geräten in IP-Symcon.
 
 Die Library wird über den Module Store in Symcon installiert.  
 
-## 4. Einrichten der Instanzen in IP-Symcon
+## 4. Einrichten der Instanzen in Symcon
 
 Ist direkt in der Dokumentation der jeweiligen Module beschrieben.  
 Es wird empfohlen, die Einrichtung mit der RCP Plus Discovery zu starten. Sie legt je Gerät Client Socket, Splitter und RCP Plus Konfigurator an.  
@@ -88,6 +88,11 @@ Geräte, die auf die Suche nicht antworten (z. B. in einem anderen Netz), werden
 | RCP Plus Discovery | Discovery    | BVIP   | {7013126D-4AAB-41C2-BAE0-FD7A5C59B89C} |
 
 ### 2. Changelog
+
+Version 3.11:  
+ - Splitter: Die Option „Zertifikat prüfen“ entfällt. Die Zertifikatsprüfung wird in der I/O-Instanz (Client Socket) eingestellt; Cam Images übernimmt sie von dort für Snapshots über HTTPS  
+ - Discovery: Zugangsdaten für neue Geräte im Bereich „Zugangsdaten“ mit „Speichern & Neu laden“ (keine Eigenschaften mehr, bisherige Werte werden übernommen)  
+ - Discovery: Bei bereits eingerichteten Geräten vergleicht die Liste nur Adresse, Protokoll, Port und „Öffnen“ mit der vorhandenen Kette; Zugangsdaten und Zertifikatsprüfung gehören dem Nutzer und erscheinen nicht als Abweichung  
 
 Version 3.10:  
 

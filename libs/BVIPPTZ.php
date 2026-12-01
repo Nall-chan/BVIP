@@ -12,7 +12,7 @@ declare(strict_types=1);
  * @copyright     2026 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  *
- * @version       3.10
+ * @version       3.11
  */
 
 /**

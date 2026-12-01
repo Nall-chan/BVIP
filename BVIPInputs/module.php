@@ -13,7 +13,7 @@ require_once __DIR__ . '/../libs/BVIPPinBase.php';
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2026 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
- * @version       3.10
+ * @version       3.11
  *
  */
 

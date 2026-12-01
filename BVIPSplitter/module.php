@@ -13,7 +13,7 @@ require_once __DIR__ . '/../libs/BVIPLibrary.php';
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2026 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
- * @version       3.10
+ * @version       3.11
  *
  */
 
@@ -60,7 +60,6 @@ class RCPPlusSplitter extends IPSModuleStrict
     /** Eigenschaften */
     private const PropertyTransport = 'Transport';
     private const PropertyPort = 'Port';
-    private const PropertyVerifyCertificate = 'VerifyCertificate';
     /** Timer */
     private const TimerKeepAlive = 'KeepAlive';
     /** Attribute */
@@ -130,7 +129,6 @@ class RCPPlusSplitter extends IPSModuleStrict
         $this->RegisterPropertyString(BVIPProperty::Password, '');
         $this->RegisterPropertyInteger(self::PropertyTransport, self::TransportRCP);
         $this->RegisterPropertyInteger(self::PropertyPort, 0);
-        $this->RegisterPropertyBoolean(self::PropertyVerifyCertificate, false);
         $this->RegisterTimer(self::TimerKeepAlive, 0, 'IPS_RequestAction($_IPS["TARGET"], "' . self::TimerKeepAlive . '", 0);');
         $this->RegisterAttributeArray(self::AttributeCapability, BVIPCapability::Empty);
         $this->RegisterAttributeString(self::AttributeFirmware, '');
@@ -181,10 +179,6 @@ class RCPPlusSplitter extends IPSModuleStrict
             return;
         }
         switch ($Ident) {
-            case 'FormTransport':
-                // Zertifikatsprüfung ist nur bei HTTPS sinnvoll
-                $this->UpdateFormField(self::PropertyVerifyCertificate, 'visible', (int) $Value == self::TransportHTTPS);
-                return;
             case self::TimerKeepAlive:
                 $this->KeepAlive();
                 return;
@@ -202,8 +196,6 @@ class RCPPlusSplitter extends IPSModuleStrict
         // Erste Zeile: Button zum Öffnen der I/O-Instanz
         $Form['elements'][0]['items'][0]['objectID'] = $IOId;
         $Form['elements'][0]['items'][0]['enabled'] = ($IOId > 0);
-        // Zweite Zeile: Zertifikat prüfen nur bei HTTPS
-        $Form['elements'][1]['items'][2]['visible'] = ($this->ReadPropertyInteger(self::PropertyTransport) == self::TransportHTTPS);
         return json_encode($Form);
     }
 
@@ -228,19 +220,12 @@ class RCPPlusSplitter extends IPSModuleStrict
         if (($Port < 1) || ($Port > 65535)) {
             $Port = self::DefaultPorts[$Transport];
         }
-        $UseSSL = ($Transport == self::TransportHTTPS);
-        $Config = [
+        // Die Zertifikatsprüfung (VerifyPeer/VerifyHost) bleibt frei im IO einstellbar; die Discovery legt ihn mit Prüfung aus an,
+        // weil Bosch-Geräte Zertifikate der nicht öffentlichen 'Bosch ST Root CA' nutzen.
+        return json_encode([
             'Port'   => $Port,
-            'UseSSL' => $UseSSL
-        ];
-        if ($UseSSL) {
-            // Bosch-Geräte nutzen Zertifikate der 'Bosch ST Root CA', die in keinem öffentlichen Zertifikatsspeicher liegt.
-            // Daher ist die Prüfung standardmäßig aus und kann vom Nutzer aktiviert werden.
-            $Verify = $this->ReadPropertyBoolean(self::PropertyVerifyCertificate);
-            $Config['VerifyPeer'] = $Verify;
-            $Config['VerifyHost'] = $Verify;
-        }
-        return json_encode($Config);
+            'UseSSL' => ($Transport == self::TransportHTTPS)
+        ]);
     }
 
     /**

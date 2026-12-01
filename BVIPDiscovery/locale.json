@@ -45,7 +45,10 @@
             "RCP Plus Discovery": "RCP Plus Discovery",
             "Bosch Video Discovery": "Bosch Video Discovery",
             "iqsight Video Discovery": "iqsight Video Discovery",
-            "Background discovery of RCP Plus devices": "Hintergrundsuche nach RCP-Plus-Geräten"
+            "Background discovery of RCP Plus devices": "Hintergrundsuche nach RCP-Plus-Geräten",
+            "Credentials": "Zugangsdaten",
+            "Save & Reload": "Speichern & Neu laden",
+            "Invalid user name. Spaces, colons and plus signs are not allowed.": "Ungültiger Benutzername. Leerzeichen, Doppelpunkt und Plus sind nicht erlaubt."
         }
     }
 }
