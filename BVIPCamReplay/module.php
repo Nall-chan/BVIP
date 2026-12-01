@@ -18,39 +18,31 @@ require_once __DIR__ . '/../libs/BVIPLineBase.php';
  */
 
 /**
- * RCPPlusCameraRecording: Aufzeichnung eines Videokanals: Zustand der Aufnahme (Meldung), Aufnahme ein/aus und
- * Wiedergabe als RTSP-Medienobjekt mit Steuerung der Geschwindigkeit (RCP Plus Reference, Firmware 29.80;
- * Zustand live geprüft an Kameras mit Aufzeichnung über einen VRM).
+ * RCPPlusCameraRecording: Aufzeichnung eines Videokanals: Zustand der Aufnahme mit Auslöser (Meldung) und Aufnahme ein/aus
+ * (RCP Plus Reference, Firmware 29.80; Zustand live geprüft an Kameras mit Aufzeichnung über einen VRM).
+ * Die frühere Wiedergabe als RTSP-Medienobjekt entfällt: Symcon übernimmt eine geänderte Adresse (Geschwindigkeit) nicht,
+ * ohne Sprung zu Datum/Uhrzeit und ohne Zeitstrahl hatte sie keinen Mehrwert (Entscheidung Nutzer 2026-12-01).
  */
 class RCPPlusCameraRecording extends BVIPLineBase
 {
     use \BVIP\VariableProfileHelper;
 
-    /** Variablenprofil bis Version 3.0, ersetzt durch eine Darstellung */
+    /** Variablenprofil bis Version 3.0 (Wiedergabe-Steuerung), wird gelöscht, sobald keine Variable es mehr nutzt */
     private const LegacyProfile = 'BVIP.ReplayControl';
-    /** Mindest-Firmware für die Wiedergabe per RTSP */
-    private const MinFirmware = 5.7;
     /** Eigenschaften */
     private const PropertyRecording = 'Recording';
-    private const PropertyAutoplay = 'Autoplay';
-    /** Statusvariable und Medienobjekt */
-    private const VariableControl = 'CONTROL';
+    /** Statusvariablen */
     private const VariableState = 'REC_STATE';
     private const VariableTrigger = 'REC_TRIGGER';
     private const VariableRecording = 'RECORDING';
+    /** Steuervariable der früheren Wiedergabe; vorhandene Variablen bleiben, sind aber nicht mehr bedienbar */
+    private const VariableLegacyControl = 'CONTROL';
     /** Zustand der Aufnahme (CONF_HD_MGR_REC_STATUS, Byte 0) => Beschriftung (wird übersetzt) */
     private const RecordingStates = [
         0 => 'Off', 1 => 'No recording', 2 => 'Standby', 3 => 'Pre-alarm recording', 4 => 'Alarm recording', 5 => 'Post-alarm recording'
     ];
     /** Auslöser (CONF_HD_MGR_REC_STATUS, Byte 3) => Beschriftung (wird übersetzt) */
     private const RecordingTriggers = [0x02 => 'Input', 0x04 => 'Motion', 0x08 => 'Video loss', 0x10 => 'Virtual alarm'];
-    private const MediaStream = 'STREAM';
-    /** Geschwindigkeiten der Wiedergabe => Beschriftung */
-    private const ControlOptions = [
-        -16 => '16x', -8 => '8x', -4 => '4x', -2 => '<<', -1 => '<',
-        0   => 'II',
-        1   => '>', 2 => '>>', 4 => '4x', 8 => '8x', 16 => '16x'
-    ];
     protected static $RCPTags = [
         RCPTag::TAG_HD_MGR_REC_STATUS,
         RCPTag::TAG_HD_MGR_REC_STATUS_SECONDARY,
@@ -65,7 +57,6 @@ class RCPPlusCameraRecording extends BVIPLineBase
     {
         parent::Create();
         $this->RegisterPropertyInteger(self::PropertyRecording, 1);
-        $this->RegisterPropertyBoolean(self::PropertyAutoplay, true);
     }
 
     /**
@@ -73,70 +64,23 @@ class RCPPlusCameraRecording extends BVIPLineBase
      */
     public function ApplyChanges(): void
     {
-        $this->RegisterVariableInteger(self::VariableControl, $this->Translate('Control'), BVIPPresentation::Enumeration(self::ControlOptions));
-        $this->EnableAction(self::VariableControl);
-        // Die eigene Variable nutzt jetzt die Darstellung; altes Profil löschen, wenn es niemand mehr nutzt
+        // Vorhandene Steuervariable der früheren Wiedergabe nicht löschen (Objekt des Nutzers), aber die Bedienung abschalten
+        if ($this->FindIDForIdent(self::VariableLegacyControl) > 0) {
+            $this->DisableAction(self::VariableLegacyControl);
+        }
         $this->UnregisterProfile(self::LegacyProfile);
-        $this->SetValueInteger(self::VariableControl, $this->ReadPropertyBoolean(self::PropertyAutoplay) ? 1 : 0);
         parent::ApplyChanges();
     }
 
     /**
-     * Interne Funktion des SDK.
-     */
-    public function GetConfigurationForm(): string
-    {
-        $Form = json_decode(parent::GetConfigurationForm(), true);
-        $Firmware = $this->GetFirmware();
-        if (($Firmware > 0) && ($Firmware < self::MinFirmware)) {
-            array_unshift($Form['elements'], ['type' => 'Label', 'caption' => 'Firmware is not supported.']);
-            // Die Auswahl des Videokanals ist jetzt das zweite Element, die Optionen wurden schon gesetzt.
-        }
-        return json_encode($Form);
-    }
-
-    /**
-     * Setzt die Adresse des Medienobjekts für die aktuelle Geschwindigkeit (Instanz-Funktion BVIP_RequestState).
-     * Die Zugangsdaten stammen aus dem Splitter und stehen nur im Medienobjekt.
+     * Liest Zustand und Schalter der Aufnahme (Instanz-Funktion BVIP_RequestState).
      */
     public function RequestState(): bool
     {
-        $Firmware = $this->GetFirmware();
-        if (($Firmware > 0) && ($Firmware < self::MinFirmware)) {
-            echo $this->Translate('Firmware is not supported.') . PHP_EOL;
+        if (!$this->CheckLine()) {
             return false;
         }
-        $Host = '';
-        $User = '';
-        $Pass = '';
-        if ($this->ParentID > 0) {
-            $IOId = @IPS_GetInstance($this->ParentID)['ConnectionID'];
-            $User = (string) IPS_GetProperty($this->ParentID, BVIPProperty::User);
-            $Pass = (string) IPS_GetProperty($this->ParentID, BVIPProperty::Password);
-            if ($IOId > 0) {
-                $Host = (string) IPS_GetProperty($IOId, 'Host');
-            }
-        }
-        if ($Host == '') {
-            echo $this->Translate('Instance has no active parent.') . PHP_EOL;
-            return false;
-        }
-        $Auth = ($Pass != '') ? rawurlencode($User) . ':' . rawurlencode($Pass) . '@' : '';
-        $Url = 'rtsp://' . $Auth . $Host . '?rec=1&rnd=' . $this->InstanceID
-            . '&line=' . $this->ReadPropertyInteger(BVIPProperty::Line)
-            . '&inst=' . $this->ReadPropertyInteger(self::PropertyRecording)
-            . '&seek=0xFFFFFFFF&speed=' . $this->GetValue(self::VariableControl);
-        $MediaID = $this->FindIDForIdent(self::MediaStream);
-        if ($MediaID == 0) {
-            $MediaID = IPS_CreateMedia(MEDIATYPE_STREAM);
-            IPS_SetParent($MediaID, $this->InstanceID);
-            IPS_SetName($MediaID, $this->Translate('Replay'));
-            IPS_SetIdent($MediaID, self::MediaStream);
-        }
-        IPS_SetMediaFile($MediaID, $Url, false);
         $this->ReadRecordingState();
-        // Zugangsdaten nie im Klartext im Debug ausgeben
-        $this->SendDebug('URL', ($Auth === '') ? $Url : str_replace($Auth, '***:***@', $Url), 0);
         return true;
     }
 
@@ -165,23 +109,14 @@ class RCPPlusCameraRecording extends BVIPLineBase
     }
 
     /**
-     * Bedienung der Steuervariable.
+     * Bedienung der Statusvariable Aufzeichnung.
      */
     protected function ProcessAction(string $Ident, mixed $Value): bool
     {
-        if ($Ident == self::VariableRecording) {
-            $this->SetRecording((bool) $Value);
-            return true;
-        }
-        if ($Ident != self::VariableControl) {
+        if ($Ident != self::VariableRecording) {
             return false;
         }
-        if (!array_key_exists((int) $Value, self::ControlOptions)) {
-            echo $this->Translate('Invalid value.') . PHP_EOL;
-            return true;
-        }
-        $this->SetValueInteger(self::VariableControl, (int) $Value);
-        $this->RequestState();
+        $this->SetRecording((bool) $Value);
         return true;
     }
 

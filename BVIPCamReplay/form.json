@@ -30,11 +30,6 @@
             "name": "Rename",
             "type": "CheckBox",
             "caption": "Rename instance automatically"
-        },
-        {
-            "name": "Autoplay",
-            "type": "CheckBox",
-            "caption": "Autoplay"
         }
     ],
     "actions": [

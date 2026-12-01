@@ -99,7 +99,17 @@
             "Zoom speed (1-7)": "Zoomgeschwindigkeit (1-7)",
             "In the tile visualization, the instance-specific display shows the stream with PTZ controls; single element and list show the media objects.": "In der Kachel-Visualisierung zeigt die instanzspezifische Darstellung den Stream mit PTZ-Steuerung, einzelnes Element und Liste zeigen die Medienobjekte.",
             "Instance-specific display (stream & control)": "Instanzspezifische Darstellung (Stream & Steuerung)",
-            "Only for the instance-specific display in the tile visualization.": "Nur für die instanzspezifische Darstellung in der Kachel-Visualisierung."
+            "Only for the instance-specific display in the tile visualization.": "Nur für die instanzspezifische Darstellung in der Kachel-Visualisierung.",
+            "Snapshot (JPEG, image object)": "Snapshot (JPEG, Bild-Medienobjekt)",
+            "Interval (0 = only by script)": "Intervall (0 = nur per Skript)",
+            "seconds": "Sekunden",
+            "Do not disable the cache on a SymBox or on SD/SSD media.": "Auf einer SymBox oder auf SD-/SSD-Speicher den Cache nicht abschalten.",
+            "Use in-memory cache": "Cache im Arbeitsspeicher verwenden",
+            "Update image": "Bild aktualisieren",
+            "Show image": "Bild anzeigen",
+            "Snapshot": "Snapshot",
+            "Snapshot is not enabled.": "Der Snapshot ist nicht aktiviert.",
+            "Snapshot could not be loaded.": "Der Snapshot konnte nicht geladen werden."
         }
     }
 }

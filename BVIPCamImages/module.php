@@ -18,7 +18,9 @@ require_once __DIR__ . '/../libs/BVIPLineBase.php';
  */
 
 /**
- * RCPPlusCameraImages: Medienobjekte für den Stream eines Videokanals (RTSP, MJPEG), eigene Kachel und PTZ.
+ * RCPPlusCameraImages: Medienobjekte für den Stream eines Videokanals (RTSP, MJPEG), Snapshot (JPEG) als Bild, eigene Kachel und PTZ.
+ *
+ * @property array $WebAccess Beim Gerät erfragtes Protokoll und Port für HTTP-Abrufe, wenn der Splitter auf RCP+ steht.
  */
 class RCPPlusCameraImages extends BVIPLineBase
 {
@@ -26,6 +28,23 @@ class RCPPlusCameraImages extends BVIPLineBase
     private const MediaMJPEG = 'MJPEG';
     /** Ident des Medienobjekts für den RTSP-Stream (H.264, Kachel-Visualisierung) */
     private const MediaRTSP = 'RTSP';
+    /** Ident des Bild-Medienobjekts für den Snapshot (JPEG per HTTP, alle x Sekunden oder per Skript) */
+    private const MediaSnapshot = 'SNAPSHOT';
+    /** Eigenschaften des Snapshots (Bildgröße und Qualität getrennt vom MJPEG-Stream) */
+    private const PropertySnapshot = 'Snapshot';
+    private const PropertySnapshotSize = 'SnapshotSize';
+    private const PropertySnapshotQuality = 'SnapshotQuality';
+    private const PropertySnapshotInterval = 'SnapshotInterval';
+    private const PropertySnapshotCaching = 'SnapshotCaching';
+    /** Timer bzw. Aktion für den zyklischen Snapshot */
+    private const TimerSnapshot = 'UpdateImage';
+    /**
+     * Zeitgrenzen für das Laden des Snapshots in Millisekunden. Der Verbindungsaufbau enthält bei HTTPS den TLS-Handshake,
+     * der an Bosch-Geräten bis ca. 10 s dauert (live an .111); die Gesamtzeit gilt zusätzlich zum Verbindungsaufbau.
+     */
+    private const SnapshotConnectTimeout = 2000;
+    private const SnapshotConnectTimeoutTLS = 15000;
+    private const SnapshotTimeout = 10000;
     /** Eigenschaften */
     private const PropertyMJPEG = 'MJPEG';
     private const PropertyJPEGSize = 'JPEGSize';
@@ -105,7 +124,14 @@ class RCPPlusCameraImages extends BVIPLineBase
         $this->RegisterPropertyInteger(self::PropertyZoomWidth, 50);
         $this->RegisterPropertyInteger(self::PropertyZoomHeight, 100);
         $this->RegisterPropertyInteger(self::PropertyZoomOpacity, 60);
+        $this->RegisterPropertyBoolean(self::PropertySnapshot, false);
+        $this->RegisterPropertyString(self::PropertySnapshotSize, 'XL');
+        $this->RegisterPropertyInteger(self::PropertySnapshotQuality, 5);
+        $this->RegisterPropertyInteger(self::PropertySnapshotInterval, 0);
+        $this->RegisterPropertyBoolean(self::PropertySnapshotCaching, true);
         $this->RegisterAttributeInteger(self::AttributePTZ, self::PTZUnknown);
+        $this->RegisterTimer(self::TimerSnapshot, 0, 'IPS_RequestAction($_IPS["TARGET"], "' . self::TimerSnapshot . '", 0);');
+        $this->WebAccess = [];
     }
 
     /**
@@ -115,6 +141,9 @@ class RCPPlusCameraImages extends BVIPLineBase
     {
         // Eigene Kachel immer anbieten: Ob sie oder die Medienobjekte (einzelnes Element, Liste) erscheinen, wählt der Nutzer in der Kachel-Visualisierung
         $this->SetVisualizationType($this->GetTileVisualizationType());
+        // Der Timer startet erst, wenn der Videokanal aktiv ist (RequestState)
+        $this->SetTimerInterval(self::TimerSnapshot, 0);
+        $this->WebAccess = [];
         parent::ApplyChanges();
         if (IPS_GetKernelRunlevel() != KR_READY) {
             return;
@@ -126,6 +155,9 @@ class RCPPlusCameraImages extends BVIPLineBase
         if (!$this->ReadPropertyBoolean(self::PropertyRTSP)) {
             $this->DeleteMediaStream(self::MediaRTSP);
         }
+        if (!$this->ReadPropertyBoolean(self::PropertySnapshot)) {
+            $this->DeleteMediaStream(self::MediaSnapshot);
+        }
     }
 
     /**
@@ -135,7 +167,7 @@ class RCPPlusCameraImages extends BVIPLineBase
     public function GetConfigurationForm(): string
     {
         $Form = json_decode(parent::GetConfigurationForm(), true);
-        $Media = [self::PropertyRTSP => self::MediaRTSP, self::PropertyMJPEG => self::MediaMJPEG];
+        $Media = [self::PropertyRTSP => self::MediaRTSP, self::PropertyMJPEG => self::MediaMJPEG, self::PropertySnapshot => self::MediaSnapshot];
         // Meldet das Gerät für diesen Kanal kein PTZ, ersetzt ein Hinweis die PTZ-Optionen
         $NoPTZ = ($this->ReadAttributeInteger(self::AttributePTZ) == self::PTZNo);
         foreach ($Form['elements'] as &$Element) {
@@ -153,7 +185,7 @@ class RCPPlusCameraImages extends BVIPLineBase
             if ($MediaID > 0) {
                 $Element['items'][] = [
                     'type'    => 'PopupButton',
-                    'caption' => 'Show stream',
+                    'caption' => ($Element['items'][0]['name'] == self::PropertySnapshot) ? 'Show image' : 'Show stream',
                     'popup'   => [
                         'caption' => 'Preview',
                         'items'   => [['type' => 'Image', 'center' => true, 'mediaID' => $MediaID]]
@@ -206,34 +238,47 @@ class RCPPlusCameraImages extends BVIPLineBase
      */
     public function RequestState(): bool
     {
-        $Host = '';
-        $User = '';
-        $Pass = '';
-        if ($this->ParentID > 0) {
-            $IOId = @IPS_GetInstance($this->ParentID)['ConnectionID'];
-            $User = (string) IPS_GetProperty($this->ParentID, BVIPProperty::User);
-            $Pass = (string) IPS_GetProperty($this->ParentID, BVIPProperty::Password);
-            if ($IOId > 0) {
-                $Host = (string) IPS_GetProperty($IOId, 'Host');
-            }
-        }
-        if ($Host == '') {
+        $Access = $this->GetDeviceAccess();
+        if (count($Access) == 0) {
             echo $this->Translate('Instance has no active parent.') . PHP_EOL;
             return false;
         }
-        $Auth = ($Pass != '') ? rawurlencode($User) . ':' . rawurlencode($Pass) . '@' : '';
+        // Splitter auf RCP+: HTTP bzw. HTTPS beim Gerät erfragen (Ergebnis im Buffer, gilt bis zur nächsten Verbindung)
+        if (IPS_GetProperty($this->ParentID, BVIPProperty::Transport) == BVIPTransport::RCP) {
+            $this->WebAccess = $this->ReadWebAccess();
+            $Access = $this->GetDeviceAccess();
+        }
+        $Auth = ($Access['Pass'] != '') ? rawurlencode($Access['User']) . ':' . rawurlencode($Access['Pass']) . '@' : '';
         $Line = $this->ReadPropertyInteger(BVIPProperty::Line);
         if ($this->ReadPropertyBoolean(self::PropertyMJPEG)) {
-            $Url = 'http://' . $Auth . $Host . '/push.jpg?JpegSize=' . $this->ReadPropertyString(self::PropertyJPEGSize)
+            // Symcon holt den Stream selbst; scheitert er an einem Zertifikat, liegt das außerhalb des Moduls (Entscheidung Nutzer)
+            $Url = $Access['Scheme'] . '://' . $Auth . $Access['HostPort'] . '/push.jpg?JpegSize=' . $this->ReadPropertyString(self::PropertyJPEGSize)
                 . '&JpegCam=' . $Line . '&JpegQuality=' . $this->ReadPropertyInteger(self::PropertyJPEGQuality);
             $this->SetMediaStream(self::MediaMJPEG, 'Stream (MJPEG)', $Url);
         }
         if ($this->ReadPropertyBoolean(self::PropertyRTSP)) {
-            $Url = 'rtsp://' . $Auth . $Host . '?line=' . $Line . '&inst=' . $this->ReadPropertyInteger(self::PropertyStream);
+            $Url = 'rtsp://' . $Auth . $Access['Host'] . '?line=' . $Line . '&inst=' . $this->ReadPropertyInteger(self::PropertyStream);
             $this->SetMediaStream(self::MediaRTSP, 'Stream (RTSP)', $Url);
+        }
+        if ($this->ReadPropertyBoolean(self::PropertySnapshot)) {
+            // Zusatzfunktion: Fehler beim ersten Snapshot nur im Debug, der Stream ist davon unabhängig
+            $this->UpdateSnapshot(true);
+            $this->SetTimerInterval(self::TimerSnapshot, max($this->ReadPropertyInteger(self::PropertySnapshotInterval), 0) * 1000);
         }
         $this->ReadPTZAvailable();
         return true;
+    }
+
+    /**
+     * Lädt einen Snapshot (JPEG) des Videokanals in das Bild-Medienobjekt (Instanz-Funktion BVIP_UpdateImage).
+     */
+    public function UpdateImage(): bool
+    {
+        if (!$this->ReadPropertyBoolean(self::PropertySnapshot)) {
+            echo $this->Translate('Snapshot is not enabled.') . PHP_EOL;
+            return false;
+        }
+        return $this->UpdateSnapshot(false);
     }
 
     /**
@@ -295,6 +340,12 @@ class RCPPlusCameraImages extends BVIPLineBase
     protected function ProcessAction(string $Ident, mixed $Value): bool
     {
         switch ($Ident) {
+            case self::TimerSnapshot:
+                // Zyklischer Snapshot: Fehler nur im Debug, sonst füllt ein nicht erreichbares Gerät das Log
+                if ($this->ReadPropertyBoolean(self::PropertySnapshot) && $this->HasActiveParent()) {
+                    $this->UpdateSnapshot(true);
+                }
+                return true;
             case 'TileReload':
                 // Die Kachel fordert beim Start ihre Daten an (frischer Token für den Stream)
                 $this->UpdateVisualizationValue(json_encode($this->GetTileData()));
@@ -322,6 +373,18 @@ class RCPPlusCameraImages extends BVIPLineBase
 
     protected function DecodeRCPEvent(RCPData $RCPData): void
     {
+    }
+
+    /**
+     * Ohne aktive Verbindung den zyklischen Snapshot anhalten; er startet wieder mit RequestState.
+     */
+    protected function IOChangeState(int $State): void
+    {
+        if ($State != IS_ACTIVE) {
+            // Beim Update der Library erreicht der Statuswechsel noch die alte Instanz ohne diesen Timer (live gesehen)
+            @$this->SetTimerInterval(self::TimerSnapshot, 0);
+        }
+        parent::IOChangeState($State);
     }
 
     /**
@@ -436,6 +499,161 @@ class RCPPlusCameraImages extends BVIPLineBase
             }
         }
         return false;
+    }
+
+    /**
+     * Lädt einen Snapshot per HTTP (snap.jpg, Zugangsdaten aus dem Splitter, Basic oder Digest) und speichert ihn im Bild-Medienobjekt.
+     *
+     * @param bool $Silent Fehler nur im Debug (Timer, Verbindungsaufbau), sonst Meldung an den Aufrufer.
+     */
+    private function UpdateSnapshot(bool $Silent): bool
+    {
+        $Access = $this->GetDeviceAccess();
+        if (count($Access) == 0) {
+            $this->SendDebug('Snapshot', 'no active parent', 0);
+            if (!$Silent) {
+                echo $this->Translate('Instance has no active parent.') . PHP_EOL;
+            }
+            return false;
+        }
+        // Gleicher Weg wie der MJPEG-Stream (HTTP bzw. HTTPS laut Splitter); Zugangsdaten nie in der URL, sondern getrennt an cURL
+        $Url = $Access['Scheme'] . '://' . $Access['HostPort'] . '/snap.jpg?JpegCam=' . $this->ReadPropertyInteger(BVIPProperty::Line)
+            . '&JpegSize=' . rawurlencode($this->ReadPropertyString(self::PropertySnapshotSize))
+            . '&JpegQuality=' . $this->ReadPropertyInteger(self::PropertySnapshotQuality);
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $Url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        $ConnectTimeout = ($Access['Scheme'] == 'https') ? self::SnapshotConnectTimeoutTLS : self::SnapshotConnectTimeout;
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT_MS, $ConnectTimeout);
+        curl_setopt($ch, CURLOPT_TIMEOUT_MS, $ConnectTimeout + self::SnapshotTimeout);
+        curl_setopt($ch, CURLOPT_HTTPAUTH, CURLAUTH_BASIC | CURLAUTH_DIGEST);
+        if ($Access['Scheme'] == 'https') {
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $Access['Verify']);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $Access['Verify'] ? 2 : 0);
+        }
+        if (($Access['User'] != '') || ($Access['Pass'] != '')) {
+            curl_setopt($ch, CURLOPT_USERNAME, $Access['User']);
+            curl_setopt($ch, CURLOPT_PASSWORD, $Access['Pass']);
+        }
+        $this->SendDebug('Snapshot', $Url, 0);
+        $Result = curl_exec($ch);
+        $HttpCode = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        $Error = curl_error($ch);
+        curl_close($ch);
+        // Ein JPEG beginnt mit FF D8; Fehlerseiten des Geräts kommen teils mit HTTP 200
+        if (!is_string($Result) || ($HttpCode >= 400) || (substr($Result, 0, 2) !== "\xFF\xD8")) {
+            $Detail = ($Error != '') ? $Error : 'HTTP ' . $HttpCode;
+            $this->SendDebug('Snapshot failed', $Detail, 0);
+            if (!$Silent) {
+                echo $this->Translate('Snapshot could not be loaded.') . ' (' . $Detail . ')' . PHP_EOL;
+            }
+            return false;
+        }
+        $this->SendDebug('Snapshot', strlen($Result) . ' bytes', 0);
+        IPS_SetMediaContent($this->GetSnapshotMedia(), base64_encode($Result));
+        return true;
+    }
+
+    /**
+     * Zugang zum Gerät für HTTP-Abrufe (MJPEG, Snapshot) und RTSP: Host und Zugangsdaten aus Splitter und IO,
+     * Protokoll und Port aus dem Splitter (HTTP bzw. HTTPS mit dessen Port und Zertifikatsprüfung). Steht der Splitter
+     * auf RCP+, gilt das beim Gerät erfragte Protokoll (Buffer WebAccess), sonst HTTP auf Port 80.
+     *
+     * @return array Host, HostPort, User, Pass, Scheme, Verify; leer ohne aktiven Parent
+     */
+    private function GetDeviceAccess(): array
+    {
+        if ($this->ParentID == 0) {
+            return [];
+        }
+        $IOId = (int) @IPS_GetInstance($this->ParentID)['ConnectionID'];
+        if ($IOId == 0) {
+            return [];
+        }
+        $Host = (string) IPS_GetProperty($IOId, 'Host');
+        if ($Host == '') {
+            return [];
+        }
+        $Transport = (int) IPS_GetProperty($this->ParentID, BVIPProperty::Transport);
+        $Port = (int) IPS_GetProperty($this->ParentID, BVIPProperty::Port);
+        $Verify = false;
+        switch ($Transport) {
+            case BVIPTransport::HTTPS:
+                $Scheme = 'https';
+                $Port = ($Port > 0) ? $Port : BVIPTransport::DefaultPortHTTPS;
+                $Verify = (bool) IPS_GetProperty($this->ParentID, BVIPProperty::VerifyCertificate);
+                break;
+            case BVIPTransport::HTTP:
+                $Scheme = 'http';
+                $Port = ($Port > 0) ? $Port : BVIPTransport::DefaultPortHTTP;
+                break;
+            default:
+                // RCP+: Zertifikate der „Bosch ST Root CA“ sind nicht öffentlich, Prüfung wie im Splitter standardmäßig aus
+                $Web = $this->WebAccess;
+                $Scheme = $Web['Scheme'] ?? 'http';
+                $Port = $Web['Port'] ?? BVIPTransport::DefaultPortHTTP;
+                break;
+        }
+        $Default = ($Scheme == 'https') ? BVIPTransport::DefaultPortHTTPS : BVIPTransport::DefaultPortHTTP;
+        return [
+            'Host'     => $Host,
+            'HostPort' => ($Port == $Default) ? $Host : $Host . ':' . $Port,
+            'User'     => (string) IPS_GetProperty($this->ParentID, BVIPProperty::User),
+            'Pass'     => (string) IPS_GetProperty($this->ParentID, BVIPProperty::Password),
+            'Scheme'   => $Scheme,
+            'Verify'   => $Verify
+        ];
+    }
+
+    /**
+     * Fragt beim Gerät die Ports für den Browser-Zugriff ab (CONF_LOCAL_HTTP_PORT, CONF_LOCAL_HTTPS_PORT; 0 = aus)
+     * und wählt HTTP vor HTTPS. Ohne Antwort (z. B. Benutzer ohne Recht „service“) bleibt es bei HTTP auf Port 80.
+     *
+     * @return array Scheme, Port
+     */
+    private function ReadWebAccess(): array
+    {
+        $Ports = [];
+        foreach (['http' => RCPTag::TAG_LOCAL_HTTP_PORT, 'https' => RCPTag::TAG_LOCAL_HTTPS_PORT] as $Scheme => $Tag) {
+            $RCPData = new RCPData();
+            $RCPData->Tag = $Tag;
+            $RCPData->DataType = RCPDataType::RCP_T_WORD;
+            $RCPData->RW = RCPReadWrite::RCP_DO_READ;
+            $RCPData->Num = 0;
+            $Reply = $this->Send($RCPData);
+            if ($Reply->Error != RCPError::RCP_ERROR_NO_ERROR) {
+                $this->SendDebug(RCPTag::ToString($Tag), RCPError::ToString($Reply->Error), 0);
+                continue;
+            }
+            $Ports[$Scheme] = (int) $Reply->Payload;
+        }
+        $this->SendDebug('Web ports', $Ports, 0);
+        foreach (['http', 'https'] as $Scheme) {
+            if (($Ports[$Scheme] ?? 0) > 0) {
+                return ['Scheme' => $Scheme, 'Port' => $Ports[$Scheme]];
+            }
+        }
+        return ['Scheme' => 'http', 'Port' => BVIPTransport::DefaultPortHTTP];
+    }
+
+    /**
+     * Bild-Medienobjekt des Snapshots (wird bei Bedarf angelegt); Cache im Arbeitsspeicher laut Einstellung.
+     */
+    private function GetSnapshotMedia(): int
+    {
+        $MediaID = $this->FindIDForIdent(self::MediaSnapshot);
+        if ($MediaID == 0) {
+            $MediaID = IPS_CreateMedia(MEDIATYPE_IMAGE);
+            IPS_SetParent($MediaID, $this->InstanceID);
+            IPS_SetName($MediaID, $this->Translate('Snapshot'));
+            IPS_SetIdent($MediaID, self::MediaSnapshot);
+            IPS_SetMediaFile($MediaID, 'media' . DIRECTORY_SEPARATOR . 'BVIP_' . $this->InstanceID . '.jpg', false);
+        }
+        $Cached = $this->ReadPropertyBoolean(self::PropertySnapshotCaching);
+        if (IPS_GetMedia($MediaID)['MediaIsCached'] != $Cached) {
+            IPS_SetMediaCached($MediaID, $Cached);
+        }
+        return $MediaID;
     }
 
     /**

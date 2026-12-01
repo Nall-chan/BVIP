@@ -74,6 +74,22 @@ class BVIPProperty
     public const Rename = 'Rename';
     public const User = 'User';
     public const Password = 'Password';
+    /** Eigenschaften des Splitters, die Cam Images für den HTTP-Zugriff liest */
+    public const Transport = 'Transport';
+    public const Port = 'Port';
+    public const VerifyCertificate = 'VerifyCertificate';
+}
+
+/**
+ * Protokoll des Splitters (Eigenschaft Transport) und Standardports für den HTTP-Zugriff.
+ */
+class BVIPTransport
+{
+    public const RCP = 0;
+    public const HTTP = 1;
+    public const HTTPS = 2;
+    public const DefaultPortHTTP = 80;
+    public const DefaultPortHTTPS = 443;
 }
 
 /**

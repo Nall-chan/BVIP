@@ -501,6 +501,8 @@ class RCPTag
     const TAG_HD_RECORDING_ACTIVE = 0x0908;
     const TAG_HD_MGR_START = 0x0913; // R/W (F_FLAG) num:video line, Meldung: Aufnahme-Manager an/aus (Aufzeichnung 1)
     const TAG_HD_MGR_START_SECONDARY = 0x0a46; // R/W (F_FLAG) num:video line, Meldung: Aufzeichnung 2
+    const TAG_LOCAL_HTTP_PORT = 0x0954; // R/W (T_WORD), Zugriff service: HTTP-Port für den Browser-Zugriff
+    const TAG_LOCAL_HTTPS_PORT = 0x0a0e; // R/W (T_WORD), Zugriff service: HTTPS-Port für den Browser-Zugriff
 
     /* {
       HD_FILE_INFO
@@ -654,6 +656,10 @@ class RCPTag
                 return 'HD_MGR_START';
             case self::TAG_HD_MGR_START_SECONDARY:
                 return 'HD_MGR_START_SECONDARY';
+            case self::TAG_LOCAL_HTTP_PORT:
+                return 'LOCAL_HTTP_PORT';
+            case self::TAG_LOCAL_HTTPS_PORT:
+                return 'LOCAL_HTTPS_PORT';
             case self::TAG_HD_RECORDING_ACTIVE:
                 return '';
             case self::TAG_HD_REPLAY_STOP:

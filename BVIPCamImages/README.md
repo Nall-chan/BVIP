@@ -30,6 +30,8 @@ Stream eines Videokanals als Medienobjekt, eigene Kachel und PTZ-Steuerung.
 ## 1. Funktionsumfang
 
 - Medienobjekt für den RTSP-Stream (H.264, Kachel-Visualisierung) und/oder den MJPEG-Stream (HTTP, klassisches WebFront). Die Zugangsdaten stammen aus dem Splitter und stehen nur im Medienobjekt.
+- Snapshot: Ein JPEG-Bild des Videokanals als Bild-Medienobjekt, alle x Sekunden oder per Skript (`BVIP_UpdateImage`). Bildgröße und Qualität sind getrennt vom MJPEG-Stream einstellbar.
+- MJPEG-Stream und Snapshot nutzen das Protokoll des Splitters: HTTP bzw. HTTPS mit dessen Port (bei HTTPS mit dessen Zertifikatsprüfung). Steht der Splitter auf RCP+, fragt die Instanz beim Verbinden die Ports des Geräts ab und nimmt HTTP, wenn es eingeschaltet ist, sonst HTTPS (ohne Zertifikatsprüfung). Dafür braucht der Benutzer des Splitters das Recht „service“; sonst gilt HTTP auf Port 80. Ob Symcon einen MJPEG-Stream über HTTPS mit dem Zertifikat des Geräts annimmt, liegt außerhalb des Moduls.
 - Eigene Kachel (instanzspezifische Darstellung) mit dem Stream und PTZ-Steuerung (Steuerkreuz, Zoom, Preset-Tasten).
 - PTZ-Befehle (nach Bosch-Dokumentation). PTZ gilt als vorhanden, wenn das Gerät für den Videokanal einen PTZ-Controller meldet (Kamera mit eingebautem PTZ) oder eine serielle Schnittstelle des Geräts auf ein PTZ-Protokoll eingestellt ist (Encoder mit externem Kopf, nicht „Transparent“ oder „Terminal“). Die Schnittstelle gilt dann für alle Videokanäle: Der Encoder spricht den Kopf jedes Kanals über die eingestellte Kamera-ID an (erster Videoeingang = Kamera-ID, jeder weitere Eingang eine ID höher). Ist beides nicht der Fall, zeigt das Formular statt der PTZ-Optionen einen Hinweis, die eigene Kachel nur den Stream, und die PTZ-Befehle melden „Diese Kamera hat kein PTZ.“
 
@@ -57,6 +59,11 @@ Die Instanz wird am einfachsten über den [RCP Plus Konfigurator](../BVIPConfigu
 | Medienobjekt anlegen (MJPEG) | MJPEG | boolean | false | Medienobjekt für den MJPEG-Stream; abwählen löscht das Medienobjekt |
 | Bildgröße | JPEGSize | string | XL | `S`, `M`, `L`, `XL` oder `720P` |
 | Qualität | JPEGQuality | integer | 5 | `1` (beste) bis `32` (geringste) |
+| Medienobjekt anlegen (Snapshot) | Snapshot | boolean | false | Bild-Medienobjekt für den Snapshot (JPEG); abwählen löscht das Medienobjekt |
+| Bildgröße (Snapshot) | SnapshotSize | string | XL | `S`, `M`, `L`, `XL` oder `720P` |
+| Qualität (Snapshot) | SnapshotQuality | integer | 5 | `1` (beste) bis `32` (geringste) |
+| Intervall | SnapshotInterval | integer | 0 | Neues Bild alle x Sekunden; `0` = nur per Skript bzw. Schaltfläche „Bild aktualisieren“ |
+| Cache im Arbeitsspeicher verwenden | SnapshotCaching | boolean | true | Hält das Bild im Arbeitsspeicher statt es bei jedem Bild auf den Datenträger zu schreiben; auf einer SymBox oder auf SD-/SSD-Speicher nicht abschalten |
 | Invertiere Schwenken | InvertPan | boolean | false | Popup „Schwenk/Neige/Zoom“: kehrt die Richtung um; gilt für alle PTZ-Befehle (Kachel, Formular, Skripte) |
 | Invertiere Neigen | InvertTilt | boolean | false | wie oben, für Neigen |
 | Invertiere Zoom | InvertZoom | boolean | false | wie oben, für Zoom |
@@ -86,6 +93,7 @@ IPS_ApplyChanges(12345);
 | :---- | :--- | :-- | :----------- |
 | RTSP | Stream (RTSP) | Medienobjekt (Stream) | RTSP-Stream des Videokanals |
 | MJPEG | Stream (MJPEG) | Medienobjekt (Stream) | MJPEG-Stream des Videokanals |
+| SNAPSHOT | Snapshot | Medienobjekt (Bild) | Letzter Snapshot (JPEG) des Videokanals |
 
 ## 6. Visualisierung
 
@@ -112,6 +120,18 @@ Aktualisiert die Adressen der Medienobjekte und legt gewählte bei Bedarf an.
 
 ```php
 BVIP_RequestState(12345);
+```
+
+---
+
+```php
+bool BVIP_UpdateImage(integer $InstanzID);
+```
+
+Lädt einen Snapshot (JPEG) des Videokanals in das Bild-Medienobjekt. Voraussetzung ist „Medienobjekt anlegen (Snapshot)“.
+
+```php
+BVIP_UpdateImage(12345);
 ```
 
 ---

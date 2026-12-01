@@ -6,7 +6,7 @@
 
 # RCP Plus Kamera Aufzeichnung <!-- omit in toc -->
 
-Zustand und Schalter der Aufzeichnung eines Videokanals sowie Wiedergabe als RTSP-Medienobjekt (ab Firmware 5.7).
+Zustand und Schalter der Aufzeichnung eines Videokanals.
 
 ## Dokumentation <!-- omit in toc -->
 
@@ -31,8 +31,8 @@ Zustand und Schalter der Aufzeichnung eines Videokanals sowie Wiedergabe als RTS
 
 - Zustand der Aufnahme (aus, keine Aufnahme, Bereitschaft, vor/während/nach Alarm) und Auslöser; Änderungen meldet das Gerät sofort.
 - Aufnahme ein- und ausschalten (Aufnahme-Manager des Geräts). Zeichnet ein VRM auf, steuert dieser die Aufnahme ebenfalls.
-- Medienobjekt mit der Wiedergabe der Aufzeichnung eines Videokanals; die Statusvariable „Steuerung“ wählt Richtung und Geschwindigkeit.
-- „Aufzeichnung 1“ bzw. „Aufzeichnung 2“ wählt die primäre bzw. sekundäre Aufzeichnung für Zustand, Schalter und Wiedergabe.
+- „Aufzeichnung 1“ bzw. „Aufzeichnung 2“ wählt die primäre bzw. sekundäre Aufzeichnung für Zustand und Schalter.
+- Keine Wiedergabe: Symcon übernimmt eine geänderte Adresse des Streams (Geschwindigkeit) nicht, und ohne Sprung zu Datum/Uhrzeit oder Zeitstrahl brachte sie keinen Mehrwert.
 
 ## 2. Voraussetzungen
 
@@ -54,7 +54,6 @@ Die Instanz wird am einfachsten über den [RCP Plus Konfigurator](../BVIPConfigu
 | Instanz automatisch umbenennen | Rename | boolean | false | Übernimmt beim Verbinden den im Gerät hinterlegten Namen des Videokanals als Namen der Instanz |
 | Videokanal | Line | integer | 1 | Videokanal des Geräts (1 bis Anzahl der Videoeingänge); die Auswahl zeigt die Namen der Kanäle |
 | Aufzeichnung | Recording | integer | 1 | Aufzeichnung `1` oder `2` |
-| Automatisch abspielen | Autoplay | boolean | true | Startet die Wiedergabe beim Übernehmen der Konfiguration |
 
 Beispiel für das Ändern einer Eigenschaft per Skript:
 
@@ -69,22 +68,18 @@ Die Statusvariablen werden automatisch angelegt. `n` steht für die Nummer des E
 
 | Ident | Name | Typ | Beschreibung |
 | :---- | :--- | :-- | :----------- |
-| CONTROL | Steuerung | integer | Wiedergabe: `-16` bis `-1` rückwärts, `0` Pause, `1` bis `16` vorwärts (Geschwindigkeit) |
 | REC_STATE | Aufnahmezustand | integer | `0` aus, `1` keine Aufnahme, `2` Bereitschaft, `3` Aufnahme vor Alarm, `4` Alarmaufnahme, `5` Aufnahme nach Alarm |
 | REC_TRIGGER | Auslöser der Aufnahme | string | Aktive Auslöser (Eingang, Bewegung, Videoverlust, virtueller Alarm), sonst `-` |
 | RECORDING | Aufzeichnung | boolean | Aufnahme ein/aus, schaltbar |
 
-**Medienobjekte:**
-
-| Ident | Name | Typ | Beschreibung |
-| :---- | :--- | :-- | :----------- |
-| STREAM | Wiedergabe | Medienobjekt (Stream) | RTSP-Stream der Aufzeichnung |
+> [!NOTE]
+> Die Variable „Steuerung“ (`CONTROL`) und das Medienobjekt „Wiedergabe“ (`STREAM`) früherer Versionen werden nicht mehr verwendet. Die Instanz löscht sie nicht selbst; sie können manuell gelöscht werden. „Steuerung“ ist nicht mehr bedienbar.
 
 ## 6. Visualisierung
 
 ### Kachel Visualisierung
 
-Die Instanz wird als Liste ihrer Statusvariablen bzw. Medienobjekte dargestellt.
+Die Instanz wird als Liste ihrer Statusvariablen dargestellt.
 
 ### WebFront Visualisierung
 
@@ -98,7 +93,7 @@ Alle Befehle liefern `true` bei Erfolg. Bei einem Fehler erzeugen sie eine Warnu
 bool BVIP_RequestState(integer $InstanzID);
 ```
 
-Setzt die Adresse des Medienobjekts für die aktuelle Geschwindigkeit.
+Liest Zustand, Auslöser und Schalter der Aufnahme.
 
 ```php
 BVIP_RequestState(12345);
@@ -144,7 +139,7 @@ BVIP_SetRecording(12345, true);
 
 **Grundsätzlich können alle bedienbaren Statusvariablen als Ziel einer [`Aktion`](https://www.symcon.de/service/dokumentation/konzepte/automationen/ablaufplaene/aktionen/) mit `Auf Wert schalten` angesteuert werden, so dass hier keine speziellen Aktionen benutzt werden müssen.**
 
-Bedienbar sind die Steuerung der Wiedergabe (`CONTROL`) und die Aufzeichnung (`RECORDING`).
+Bedienbar ist die Aufzeichnung (`RECORDING`).
 
 ## 9. Anhang
 
