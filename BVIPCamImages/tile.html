@@ -1,164 +1,298 @@
+<!DOCTYPE html>
+<html>
 <head>
-    <style>
-        html,
-        body {
-            margin: 0;
-            height: 100%;
-            overflow: hidden;
-            background: transparent;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+/* RCP Plus Kamerabild – Instanz-Kachel nach kachel-design.md (Referenz: FritzBox, libs/tile/).
+   Gleich aufgebaut wie die Kachel im ONVIF-Modul (ONVIF Media Stream, stream.html), zusätzlich mit Preset-Tasten.
+   Änderungen immer in beiden Modulen nachziehen.
+   Abweichung vom Standardaufbau (Kopf, zwei Spalten, Gruppen): Der Inhalt ist ein Videobild. Es nutzt wie beim
+   Medienplayer die ganze Kachel, die PTZ-Steuerung liegt unten rechts darüber. Kennzahlen und Listen gibt es nicht.
+   Farben nur aus dem Design der Kachel-Visualisierung, die Rückfallwerte gelten nur ohne Visu (Vorschau).
+   Größenstufen setzt das Skript als Klasse an #app: size-mini, size-compact, size-wide, size-full. */
+:root {
+  --accent: var(--accent-color, #00cdab);
+  --on-accent: var(--on-accent-color, #fff);
+  --text: var(--content-color, #1d1d1f);
+  --card: var(--card-color, #fff);
+  --disabled: var(--disabled-color, color-mix(in srgb, var(--text) 40%, transparent));
+  --error: var(--error-color, #e5484d);
+  /* Zustandsfarben nach Bedeutung: Die Visu liefert dafür keine Variablen, deshalb feste Standardfarben, nur hier */
+  --ok: #19d400;
+  --warning: #ffc107;
+  --event: #ff9800;
+  --info: #2196f3;
+  --muted: color-mix(in srgb, var(--text) 60%, transparent);
+  --neutral: var(--muted);
+  --surface: color-mix(in srgb, var(--text) 7%, transparent);
+  --line: color-mix(in srgb, var(--text) 18%, transparent);
+}
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+body { box-sizing: border-box; padding-top: var(--title-space, 0px); font: 14px/1.35 Poppins, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--text); }
+* { box-sizing: border-box; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+[hidden] { display: none !important; }
+.ok { --state: var(--ok); }
+.warning { --state: var(--warning); }
+.event { --state: var(--event); }
+.info { --state: var(--info); }
+.neutral { --state: var(--neutral); }
+.error { --state: var(--error); }
 
-        #container {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
+/* Kein Innenabstand: Das Videobild nutzt die ganze Kachel */
+.app { position: relative; height: 100%; display: flex; align-items: center; justify-content: center; }
+/* Auch kleine Auflösungen füllen die Kachel, das Seitenverhältnis bleibt */
+.stream { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* Kleinste Kachel: Ausschnitt statt ganzem Bild, sonst bliebe nur ein schmaler Streifen */
+.size-mini .stream { object-fit: cover; }
+/* Bei 1 × 1 reicht der Titel der Visu ca. 5 px unter den Abstand aus margintop und läge sonst auf dem Bild */
+.titled .size-mini { padding-top: 6px; }
 
-        #stream {
-            max-width: 100%;
-            max-height: 100%;
-        }
+/* Zustand ohne Bild */
+.state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 12px 12px; text-align: center; }
+.state .label { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--state, var(--disabled)); }
+.tool { padding: 4px 12px; border-radius: 8px; background: var(--surface); font-size: 13px; white-space: nowrap; }
+.tool:hover { background: var(--line); }
+.size-mini .state { font-size: 11px; padding: 4px; gap: 4px; }
+.size-mini .state .tool { display: none; }
 
-        #controls {
-            position: absolute;
-            right: 0;
-            bottom: 0;
-            margin: 10px;
-            display: flex;
-            align-items: flex-end;
-            gap: 8px;
-            touch-action: none;
-            user-select: none;
-        }
-
-        #presets {
-            position: absolute;
-            left: 0;
-            bottom: 0;
-            margin: 10px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 4px;
-        }
-
-        #presets button {
-            min-width: 2.2em;
-            padding: 4px 6px;
-            border: none;
-            border-radius: 4px;
-            background: rgba(51, 102, 108, 0.8);
-            color: #fff;
-            cursor: pointer;
-        }
-
-        #message {
-            color: #fff;
-            font-family: sans-serif;
-            padding: 1em;
-            text-align: center;
-        }
-    </style>
-    <script>
-        (function () {
-            'use strict';
-            // Browser-"Zurück" bei maximierter Kachel (siehe Kachel-Regeln): Inhalt wurde per Zurück geladen
-            try {
-                const nav = performance.getEntriesByType('navigation')[0];
-                const frame = window.frameElement;
-                if (nav && nav.type === 'back_forward' && frame && frame.src &&
-                    new URL(frame.src, location.href).search !== location.search) {
-                    history.back();
-                    return;
-                }
-            } catch (e) { /* ohne Zugriff auf das iframe: nichts tun */ }
-
-            let drawn = false;
-
-            function draw(data) {
-                drawn = true;
-                const stream = document.getElementById('stream');
-                const message = document.getElementById('message');
-                if (data.stream) {
-                    stream.src = data.stream;
-                    stream.style.display = '';
-                    message.style.display = 'none';
-                } else {
-                    stream.style.display = 'none';
-                    message.style.display = '';
-                    const text = data.message || '';
-                    message.textContent = (typeof translate === 'function') ? translate(text) : text;
-                }
-            }
-
-            // Daten vom Modul (UpdateVisualizationValue)
-            window.handleMessage = function (message) {
-                draw(JSON.parse(message));
-            };
-
-            function action(ident, value) {
-                if (typeof requestAction === 'function') {
-                    requestAction(ident, value);
-                }
-            }
-
-            function pressed(element, active) {
-                element.childNodes[1].setAttribute('fill', active ? '#5B9BA2' : '#33666C');
-                element.childNodes[3].setAttribute('fill', active ? '#000000' : '#ffffff');
-            }
-
-            function bindControl(element) {
-                const direction = element.id.split('_')[1];
-                let active = false;
-                const start = function (event) {
-                    event.preventDefault();
-                    active = true;
-                    pressed(element, true);
-                    action('PTZStart', direction);
-                };
-                const stop = function () {
-                    if (!active) {
-                        return;
-                    }
-                    active = false;
-                    pressed(element, false);
-                    action('PTZStop', 0);
-                };
-                element.addEventListener('pointerdown', start);
-                element.addEventListener('pointerup', stop);
-                element.addEventListener('pointerleave', stop);
-                element.addEventListener('pointercancel', stop);
-            }
-
-            document.addEventListener('DOMContentLoaded', function () {
-                document.querySelectorAll('#controls g[id]').forEach(bindControl);
-                document.querySelectorAll('#presets button').forEach(function (button) {
-                    button.addEventListener('click', function () {
-                        action('PTZPreset', parseInt(button.dataset.preset, 10));
-                    });
-                });
-                // In der Visu die aktuellen Daten anfordern, sonst (Vorschau) aus den eingebetteten Daten zeichnen
-                if (typeof requestAction === 'function') {
-                    requestAction('TileReload', true);
-                    setTimeout(function () {
-                        if (!drawn) {
-                            draw(window.tileData);
-                        }
-                    }, 2000);
-                } else {
-                    draw(window.tileData);
-                }
-            });
-        })();
-    </script>
+/* PTZ-Steuerung über dem Bild, unten rechts (oben rechts liegt der Maximieren-Pfeil der Visu).
+   Breite, Höhe und Deckkraft stellt der Nutzer in der Instanz ein; in kleinen Kacheln höchstens die halbe Kachel. */
+.controls { position: absolute; left: 12px; right: 12px; justify-content: flex-end; pointer-events: none; bottom: 12px; display: flex; align-items: flex-end; gap: 8px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.controls > * { pointer-events: auto; flex: none; }
+.controls svg { display: block; width: min(var(--w), 45vw); height: min(var(--h), 50vh); }
+/* Ohne Bild keine Steuerung, sie läge über dem Text und der Schaltfläche */
+.size-mini .controls, .state:not([hidden]) ~ .controls { display: none; }
+.ptz { cursor: pointer; outline: none; color: var(--text); -webkit-tap-highlight-color: transparent; }
+.ptz .area { fill: var(--card); fill-opacity: var(--o); stroke: var(--line); stroke-width: 1; }
+.ptz .sign { fill: none; stroke: currentColor; stroke-width: var(--sw); stroke-linecap: round; stroke-linejoin: round; }
+.ptz:hover .area, .ptz:focus-visible .area { fill-opacity: 1; }
+.ptz.on { color: var(--on-accent); }
+.ptz.on .area { fill: var(--accent); fill-opacity: 1; }
+.controls.off .ptz { color: var(--disabled); pointer-events: none; }
+/* Preset-Tasten unten links, einzeilig und seitlich scrollbar; über dem Bild auf der Kartenfarbe */
+.controls .seg { flex: 0 1 auto; min-width: 0; margin-right: auto; touch-action: pan-x; display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--card) 80%, transparent); overflow-x: auto; scrollbar-width: none; }
+/* Neben Zoom und Steuerkreuz bleibt in schmalen Kacheln (2 × 2) kein Platz für die Presets */
+@media (max-width: 249px) { .controls .seg { display: none; } }
+.seg button { flex: none; min-width: 30px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; white-space: nowrap; }
+.seg button:hover:not(.on):not(:disabled) { background: var(--line); }
+.seg button.on { background: var(--accent); color: var(--on-accent); }
+.seg button:disabled { cursor: default; color: var(--disabled); }
+</style>
 </head>
-
 <body>
-    <div id="container">
-        <img id="stream" alt="" style="display:none">
-        <div id="message" style="display:none"></div>
-        %%controls%%
-    </div>
+<div id="app" class="app size-compact">
+<img id="stream" class="stream" alt="" hidden>
+<div id="state" class="state" hidden></div>
+<div id="controls" class="controls" hidden></div>
+</div>
+<script>window.BVIP_TILE = /*CONFIG*/null;</script>
+<script>
+(function () {
+  'use strict';
+  // Workaround Kachel-Visu: Beim Maximieren setzt die Visu die Adresse des vorhandenen iframes neu (anderes margintop).
+  // „Zurück“ lädt dann nur den alten iframe-Inhalt, statt den Dialog zu schließen. Ist dieser Inhalt per Zurück geladen
+  // und passt nicht mehr zur Adresse des iframes, gleich einen Schritt weiter zurück (siehe kachel-html-sdk.md).
+  try {
+    const nav = performance.getEntriesByType('navigation')[0];
+    const frame = window.frameElement;
+    if (nav && nav.type === 'back_forward' && frame && frame.src && new URL(frame.src, location.href).search !== location.search) {
+      history.back();
+      return;
+    }
+  } catch (e) { /* ohne Zugriff auf das iframe: nichts tun */ }
+
+  const app = document.getElementById('app');
+  const stream = document.getElementById('stream');
+  const state = document.getElementById('state');
+  const controls = document.getElementById('controls');
+  const cfg = window.BVIP_TILE || { data: {}, texts: {} };
+
+  // Übersetzung über translate() der Visu (locale.json des Moduls), ohne Visu die Texte der Instanz
+  const T = key => {
+    if (typeof window.translate === 'function') {
+      try {
+        const text = window.translate(key);
+        if (typeof text === 'string' && text !== '') return text;
+      } catch (e) { /* ohne Visu */ }
+    }
+    return (cfg.texts || {})[key] || key;
+  };
+  const act = (ident, value) => {
+    try { requestAction(ident, value); } catch (e) { /* außerhalb von Symcon */ }
+  };
+
+  // Überschrift der Kachel: Die Visu übergibt margintop (mit Titel > 15) und legt den Titel über die Kachel
+  const top = Number(new URLSearchParams(location.search).get('margintop'));
+  if (top > 15) {
+    document.documentElement.style.setProperty('--title-space', (top - 15) + 'px');
+    document.documentElement.classList.add('titled');
+  }
+
+  // Größenstufe; die Anzeige richtet sich nur per CSS danach, gezeichnet wird nicht neu.
+  // Abweichung von den Standardschwellen: mini erst unter 180 × 140 statt 250 × 160. Zoom und Steuerkreuz brauchen in der
+  // Voreinstellung ca. 170 × 124 px samt Rand und passen damit auch in eine Kachel von 2 × 2 (ca. 190 × 190 px).
+  const stage = (w, h) => (w < 180 || h < 140) ? 'mini' : (w >= 880 && h >= 520) ? 'full' : (w >= 560 && h >= 300) ? 'wide' : 'compact';
+  const resize = () => {
+    app.className = 'app size-' + stage(window.innerWidth, window.innerHeight);
+    // Wird die Kachel während einer Bewegung so klein, dass die Steuerung verschwindet, darf die Kamera nicht weiterlaufen
+    if (app.classList.contains('size-mini')) stop();
+  };
+
+  // ---- Videobild ----
+  let source = null;   // gewählte Videoquelle; ein Wechsel lädt das Bild neu
+  let wanted = true;   // Adresse übernehmen (beim Start, nach einem Fehler oder Wechsel der Quelle)
+
+  function showState(role, text, reload) {
+    stop();
+    state.replaceChildren();
+    const label = document.createElement('div');
+    label.className = 'label ' + role;
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    const caption = document.createElement('span');
+    caption.textContent = T(text);
+    label.append(dot, caption);
+    state.append(label);
+    if (reload) {
+      const button = document.createElement('button');
+      button.className = 'tool';
+      button.textContent = '↻ ' + T('Reload');
+      button.addEventListener('click', () => act('TileReload', true));
+      state.append(button);
+    }
+    stream.hidden = true;
+    state.hidden = false;
+  }
+
+  stream.addEventListener('error', () => {
+    if (!stream.getAttribute('src')) return;
+    wanted = true;
+    showState('error', 'No video image', true);
+  });
+
+  function drawStream(data) {
+    if (!data.stream) {
+      stream.removeAttribute('src');
+      wanted = true;
+      showState('neutral', data.message || 'No video image', false);
+      return;
+    }
+    // Jede Nachricht enthält eine Adresse mit neuem Token und geht an alle geöffneten Kacheln.
+    // Ein laufendes Bild behält seine Adresse, sonst würde es bei jedem Öffnen einer weiteren Kachel neu geladen.
+    if (!wanted && data.source === source) return;
+    wanted = false;
+    source = data.source;
+    state.hidden = true;
+    stream.hidden = false;
+    stream.src = data.stream;
+  }
+
+  // ---- PTZ-Steuerung ----
+  const SECTOR = 'M98 100 L29 31 A98 98 0 0 0 29 169 Z';
+  const CHEVRON = 'M64 78 L42 100 L64 122';
+  const PANTILT = [['left', 'Left', 0], ['up', 'Up', 90], ['right', 'Right', 180], ['down', 'Down', 270]];
+  const ZOOM = [
+    ['near', 'Zoom in', 'M1 49 V25 A24 24 0 0 1 49 25 V49 Z', 'M17 27 H33 M25 19 V35'],
+    ['far', 'Zoom out', 'M1 51 V75 A24 24 0 0 0 49 75 V51 Z', 'M17 73 H33']
+  ];
+  const part = (direction, label, area, sign, angle) =>
+    '<g class="ptz" role="button" tabindex="0" data-ptz="' + direction + '" aria-label="' + T(label).replace(/[&<>"]/g, '') + '"' +
+    (angle ? ' transform="rotate(' + angle + ' 100 100)"' : '') + '><path class="area" d="' + area + '"/><path class="sign" d="' + sign + '"/></g>';
+  const svg = (box, size, strokeWidth, parts) =>
+    '<svg viewBox="' + box + '" style="--w:' + Number(size.width) + 'px;--h:' + Number(size.height) + 'px;--o:' + Number(size.opacity) / 100 +
+    ';--sw:' + strokeWidth + '">' + parts.join('') + '</svg>';
+
+  let controlsKey = '';
+  function drawControls(data) {
+    const key = JSON.stringify([data.zoom, data.panTilt, data.presets]);
+    if (key !== controlsKey) {
+      controlsKey = key;
+      stop();
+      controls.innerHTML =
+        (data.presets ? '<div class="seg">' + Array.from({ length: Number(data.presets) }, (x, i) =>
+          '<button type="button" data-preset="' + (i + 1) + '">' + (i + 1) + '</button>').join('') + '</div>' : '') +
+        (data.zoom ? svg('0 0 50 100', data.zoom, 3.5, ZOOM.map(z => part(z[0], z[1], z[2], z[3], 0))) : '') +
+        (data.panTilt ? svg('0 0 200 200', data.panTilt, 8, PANTILT.map(p => part(p[0], p[1], SECTOR, CHEVRON, p[2]))) : '');
+    }
+    controls.hidden = !data.zoom && !data.panTilt && !data.presets;
+    if (!data.ptzReady) stop();
+    controls.classList.toggle('off', !data.ptzReady);
+    controls.querySelectorAll('[data-preset]').forEach(button => { button.disabled = !data.ptzReady; });
+  }
+
+  // Bewegung, solange gedrückt wird. Jedes Ende (loslassen, Abbruch, Fokus weg, Kachel verdeckt oder geschlossen) hält die Kamera an.
+  let moving = null;
+  function start(element) {
+    if (moving || controls.classList.contains('off')) return;
+    moving = element;
+    element.classList.add('on');
+    act('PTZStart', element.dataset.ptz);
+  }
+  function stop() {
+    if (!moving) return;
+    moving.classList.remove('on');
+    moving = null;
+    act('PTZStop', 0);
+  }
+  controls.addEventListener('pointerdown', e => {
+    const element = e.target.closest('[data-ptz]');
+    if (!element || e.button !== 0) return;
+    e.preventDefault();
+    // Zeiger festhalten, damit das Loslassen auch außerhalb des Elements ankommt
+    try { element.setPointerCapture(e.pointerId); } catch (x) { /* nicht unterstützt */ }
+    start(element);
+  });
+  // Das Gerät meldet kein aktives Preset, die Taste leuchtet deshalb nur kurz auf
+  controls.addEventListener('click', e => {
+    const button = e.target.closest('[data-preset]');
+    if (!button || button.disabled) return;
+    act('PTZPreset', Number(button.dataset.preset));
+    button.classList.add('on');
+    setTimeout(() => button.classList.remove('on'), 700);
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => controls.addEventListener(type, stop));
+  controls.addEventListener('contextmenu', e => e.preventDefault());
+  controls.addEventListener('keydown', e => {
+    const element = e.target.closest('[data-ptz]');
+    if (!element || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    if (!e.repeat) start(element);
+  });
+  controls.addEventListener('keyup', stop);
+  controls.addEventListener('focusout', stop);
+  window.addEventListener('blur', stop);
+  window.addEventListener('pagehide', stop);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+
+  // ---- Daten der Instanz ----
+  let ready = false;
+  function draw(data) {
+    ready = true;
+    drawStream(data);
+    drawControls(data);
+  }
+  // Nachrichten der Instanz (UpdateVisualizationValue)
+  window.handleMessage = raw => {
+    let msg;
+    try { msg = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { return; }
+    if (msg && msg.type === 'state') draw(msg.data || {});
+  };
+
+  window.addEventListener('resize', resize);
+  resize();
+  // In der Visu erst mit nachgeschobenen Daten zeichnen (siehe kachel-html-sdk.md), ohne Visu bzw. Antwort aus den eingebetteten
+  setTimeout(() => {
+    if (typeof window.requestAction !== 'function') {
+      draw(cfg.data || {});
+      return;
+    }
+    act('TileReload', true);
+    setTimeout(() => { if (!ready) draw(cfg.data || {}); }, 2000);
+  }, 0);
+})();
+</script>
 </body>
+</html>

@@ -76,6 +76,8 @@
             "Bosch Video Camera Images": "Bosch Video Kamerabild",
             "iqsight Video Camera Images": "iqsight Video Kamerabild",
             "Show stream": "Stream anzeigen",
+            "Reload": "Neu laden",
+            "No video image": "Kein Videobild",
             "Preview": "Vorschau",
             "PTZ control": "PTZ-Steuerung",
             "Test PTZ control (according to Bosch documentation)": "PTZ-Steuerung testen (nach Bosch-Dokumentation)",

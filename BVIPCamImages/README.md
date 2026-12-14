@@ -1,5 +1,5 @@
 [![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
-[![Version](https://img.shields.io/badge/Modul%20Version-3.11-blue.svg)]()
+[![Version](https://img.shields.io/badge/Modul%20Version-3.12-blue.svg)]()
 [![License](https://img.shields.io/badge/License-Custom--NC--SA-green.svg)](#10-lizenz)  
 [![Version](https://img.shields.io/badge/Symcon%20Version-9.0%20%3E-green.svg)](https://www.symcon.de/de/service/dokumentation/)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
@@ -100,6 +100,22 @@ IPS_ApplyChanges(12345);
 ### Kachel Visualisierung
 
 Die Darstellung der Kachel wird in der Kachel-Visualisierung gewählt: „Einzelnes Element“ und „Liste“ zeigen die Medienobjekte, die „Instanzspezifische Darstellung“ zeigt den Stream des RTSP-Medienobjekts (ohne RTSP das MJPEG-Medienobjekt) mit Zoom und Steuerkreuz über dem Bild: Gedrückt halten bewegt die Kamera, Loslassen stoppt sie. Der Stream läuft über Symcon, die Zugangsdaten erreichen den Browser nicht. Ab Symcon 9.1 zeigt auch die maximierte Kachel Stream und PTZ-Steuerung, davor nur die Kachel im Raster.
+
+Die Kachel übernimmt Farben und helles bzw. dunkles Design der Kachel-Visualisierung und passt sich der Größe an:
+
+| Größe im Raster | Inhalt |
+| :-------------- | :----- |
+| 1 × 1 | nur das Bild (Ausschnitt) |
+| ab 2 × 2 | ganzes Bild mit Zoom und Steuerkreuz |
+| ab 3 × 2 | zusätzlich die Preset-Tasten unten links (bei vielen Tasten seitlich scrollbar) |
+
+![Kachel 1 × 1](imgs/tile_instance_1x1.png)  
+![Kachel 3 × 2](imgs/tile_instance_3x2.png)  
+![Kachel 7 × 4](imgs/tile_instance_7x4.png)  
+
+Die Bilder zeigen die Rastergrößen 1 × 1, 3 × 2 und 7 × 4 an einem Encoder ohne angeschlossene Kamera und ohne Preset-Tasten.
+
+Ohne Verbindung zum Gerät ist die Steuerung abgeblendet. Lässt sich der Stream nicht laden, zeigt die Kachel „Kein Videobild“ und die Schaltfläche „Neu laden“.
 
 > [!NOTE]
 > Die PTZ-Bedienung ist nach der Bosch-Dokumentation umgesetzt. Geprüft wurde sie an einem Encoder mit seriellem PTZ-Protokoll, aber ohne angeschlossenen Kopf: Das Gerät nimmt die Befehle an, die Bedienung in der Kachel (Raster und maximiert) funktioniert, die Bewegung eines Kopfes ist ungetestet.

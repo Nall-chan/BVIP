@@ -82,6 +82,10 @@ class RCPPlusCameraImages extends BVIPLineBase
     private const VisualizationTypeHTMLFullscreen = 2;
     /** Gültigkeit des Tokens für den Stream über den Proxy von Symcon in Sekunden (wie im ONVIF-Modul) */
     private const StreamTokenLifetime = 900;
+    /** Texte der Kachel (Schlüssel der locale.json), Rückfall für translate() ohne Visualisierung */
+    private const TileTexts = ['Reload', 'No video image', 'No media object for the stream. Please enable RTSP or MJPEG.', 'Left', 'Up', 'Right', 'Down', 'Zoom in', 'Zoom out'];
+    /** Flags für JSON, das in das Skript der Kachel eingebettet wird */
+    private const TileJsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
     /** Attribut: PTZ des Videokanals laut Gerät (CONF_PTZ_CONTROLLER_AVAILABLE) */
     private const AttributePTZ = 'PTZ';
     private const PTZUnknown = -1;
@@ -158,6 +162,7 @@ class RCPPlusCameraImages extends BVIPLineBase
         if (!$this->ReadPropertyBoolean(self::PropertySnapshot)) {
             $this->DeleteMediaStream(self::MediaSnapshot);
         }
+        $this->PushTile();
     }
 
     /**
@@ -206,29 +211,15 @@ class RCPPlusCameraImages extends BVIPLineBase
     }
 
     /**
-     * Eigene Kachel: Stream über den Proxy von Symcon mit PTZ-Steuerung (nach ONVIF Media Stream).
+     * Eigene Kachel: Stream über den Proxy von Symcon mit PTZ-Steuerung (gleich aufgebaut wie ONVIF Media Stream).
      */
     public function GetVisualizationTile(): string
     {
-        if ($this->ReadAttributeInteger(self::AttributePTZ) == self::PTZNo) {
-            // Kanal ohne PTZ: nur der Stream
-            return str_replace('%%controls%%', '', file_get_contents(__DIR__ . '/tile.html'))
-                . '<script>window.tileData = ' . json_encode($this->GetTileData()) . ';</script>';
-        }
-        $Controls = '<div id="controls">'
-            . $this->GetControlSVG('ZoomControl.svg', self::PropertyZoomWidth, self::PropertyZoomHeight, self::PropertyZoomOpacity)
-            . $this->GetControlSVG('PanTiltControl.svg', self::PropertyPanTiltWidth, self::PropertyPanTiltHeight, self::PropertyPanTiltOpacity)
-            . '</div>';
-        $Presets = min(max($this->ReadPropertyInteger(self::PropertyTilePresets), 0), BVIPPTZ::MaxPreset);
-        if ($Presets > 0) {
-            $Controls .= '<div id="presets">';
-            for ($Preset = 1; $Preset <= $Presets; $Preset++) {
-                $Controls .= '<button type="button" data-preset="' . $Preset . '">' . $Preset . '</button>';
-            }
-            $Controls .= '</div>';
-        }
-        return str_replace('%%controls%%', $Controls, file_get_contents(__DIR__ . '/tile.html'))
-            . '<script>window.tileData = ' . json_encode($this->GetTileData()) . ';</script>';
+        $Config = [
+            'data'  => $this->GetTileData(),
+            'texts' => array_combine(self::TileTexts, array_map(fn (string $Text): string => $this->Translate($Text), self::TileTexts))
+        ];
+        return str_replace('/*CONFIG*/null', json_encode($Config, self::TileJsonFlags), file_get_contents(__DIR__ . '/tile.html'));
     }
 
     /**
@@ -266,6 +257,7 @@ class RCPPlusCameraImages extends BVIPLineBase
             $this->SetTimerInterval(self::TimerSnapshot, max($this->ReadPropertyInteger(self::PropertySnapshotInterval), 0) * 1000);
         }
         $this->ReadPTZAvailable();
+        $this->PushTile();
         return true;
     }
 
@@ -348,7 +340,7 @@ class RCPPlusCameraImages extends BVIPLineBase
                 return true;
             case 'TileReload':
                 // Die Kachel fordert beim Start ihre Daten an (frischer Token für den Stream)
-                $this->UpdateVisualizationValue(json_encode($this->GetTileData()));
+                $this->PushTile();
                 return true;
             case 'PTZStart':
                 if (!array_key_exists((string) $Value, self::TileDirections)) {
@@ -385,38 +377,64 @@ class RCPPlusCameraImages extends BVIPLineBase
             @$this->SetTimerInterval(self::TimerSnapshot, 0);
         }
         parent::IOChangeState($State);
+        if ($State != IS_ACTIVE) {
+            // Steuerung der offenen Kacheln abblenden; mit neuer Verbindung sendet RequestState neue Daten
+            $this->PushTile();
+        }
     }
 
     /**
-     * Daten der Kachel: Adresse des Streams über den Proxy von Symcon (mit Token, ohne Zugangsdaten)
-     * oder ein Hinweis, wenn kein Medienobjekt vorhanden ist. RTSP wird bevorzugt.
+     * Sendet die aktuellen Daten an die geöffneten Kacheln.
+     */
+    private function PushTile(): void
+    {
+        $this->UpdateVisualizationValue(json_encode(['type' => 'state', 'data' => $this->GetTileData()], self::TileJsonFlags));
+    }
+
+    /**
+     * Daten der Kachel. Zugangsdaten sind nicht enthalten, Symcon holt den Stream selbst ab.
+     *
+     * - stream: Adresse über den Proxy von Symcon mit temporärem Token, leer ohne Medienobjekt. RTSP wird bevorzugt.
+     * - source: gewählter Stream, bei einer Änderung lädt die Kachel das Bild neu
+     * - message: Grund, wenn es keinen Stream gibt
+     * - ptzReady: Verbindung zum Gerät besteht, sonst ist die Steuerung abgeblendet
+     * - panTilt, zoom: Größe (px) und Deckkraft (%) der Bedienelemente, null ohne PTZ
+     * - presets: Anzahl der Preset-Tasten
      */
     private function GetTileData(): array
     {
         $MediaID = $this->FindIDForIdent(self::MediaRTSP);
+        $Source = [self::MediaRTSP, $this->ReadPropertyInteger(BVIPProperty::Line), $this->ReadPropertyInteger(self::PropertyStream)];
         if (!$MediaID) {
             $MediaID = $this->FindIDForIdent(self::MediaMJPEG);
+            $Source = [self::MediaMJPEG, $this->ReadPropertyInteger(BVIPProperty::Line), $this->ReadPropertyString(self::PropertyJPEGSize), $this->ReadPropertyInteger(self::PropertyJPEGQuality)];
         }
-        if (!$MediaID) {
-            return ['message' => 'No media object for the stream. Please enable RTSP or MJPEG.'];
+        $Stream = '';
+        if ($MediaID) {
+            $Stream = '/proxy/' . $MediaID . '?authorization=' . urlencode(base64_encode('token:' . IPS_CreateTemporaryMediaStreamToken($MediaID, self::StreamTokenLifetime)));
         }
-        $Key = urlencode(base64_encode('token:' . IPS_CreateTemporaryMediaStreamToken($MediaID, self::StreamTokenLifetime)));
-        return ['stream' => '/proxy/' . $MediaID . '?authorization=' . $Key];
+        $PTZ = ($this->ReadAttributeInteger(self::AttributePTZ) != self::PTZNo);
+        return [
+            'stream'   => $Stream,
+            'source'   => implode('/', $Source),
+            'message'  => ($Stream == '') ? 'No media object for the stream. Please enable RTSP or MJPEG.' : '',
+            'ptzReady' => $PTZ && $this->HasActiveParent(),
+            'panTilt'  => $PTZ ? $this->GetControlSize(self::PropertyPanTiltWidth, self::PropertyPanTiltHeight, self::PropertyPanTiltOpacity) : null,
+            'zoom'     => $PTZ ? $this->GetControlSize(self::PropertyZoomWidth, self::PropertyZoomHeight, self::PropertyZoomOpacity) : null,
+            'presets'  => $PTZ ? min(max($this->ReadPropertyInteger(self::PropertyTilePresets), 0), BVIPPTZ::MaxPreset) : 0
+        ];
     }
 
     /**
-     * Bedienelement der Kachel (SVG aus dem ONVIF-Modul desselben Autors) mit Breite, Höhe und Deckkraft aus den Eigenschaften.
+     * Breite und Höhe (px) sowie Deckkraft (%) eines Bedienelements der Kachel aus den Eigenschaften.
      */
-    private function GetControlSVG(string $File, string $PropertyWidth, string $PropertyHeight, string $PropertyOpacity): string
+    private function GetControlSize(string $PropertyWidth, string $PropertyHeight, string $PropertyOpacity): array
     {
-        $Width = min(max($this->ReadPropertyInteger($PropertyWidth), self::ControlSizeMin), self::ControlSizeMax);
-        $Height = min(max($this->ReadPropertyInteger($PropertyHeight), self::ControlSizeMin), self::ControlSizeMax);
-        $Opacity = min(max($this->ReadPropertyInteger($PropertyOpacity), self::ControlOpacityMin), self::ControlOpacityMax) / 100;
-        return str_replace(
-            ['%%InstanceId%%', '%%width%%', '%%height', '%%opacity%%'],
-            [(string) $this->InstanceID, (string) $Width, (string) $Height, sprintf('%F', $Opacity)],
-            file_get_contents(__DIR__ . '/' . $File)
-        );
+        return [
+            'width'   => min(max($this->ReadPropertyInteger($PropertyWidth), self::ControlSizeMin), self::ControlSizeMax),
+            'height'  => min(max($this->ReadPropertyInteger($PropertyHeight), self::ControlSizeMin), self::ControlSizeMax),
+            'opacity' => min(max($this->ReadPropertyInteger($PropertyOpacity), self::ControlOpacityMin), self::ControlOpacityMax)
+        ];
     }
 
     /**

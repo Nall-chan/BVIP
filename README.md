@@ -1,5 +1,5 @@
 [![SDK](https://img.shields.io/badge/Symcon-PHPModul-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
-[![Version](https://img.shields.io/badge/Modul%20Version-3.11-blue.svg)]()
+[![Version](https://img.shields.io/badge/Modul%20Version-3.12-blue.svg)]()
 [![License](https://img.shields.io/badge/License-Custom--NC--SA-green.svg)](#6-lizenz)  
 [![Version](https://img.shields.io/badge/Symcon%20Version-9.0%20%3E-green.svg)](https://www.symcon.de/de/service/dokumentation/)
 [![Check Style](https://github.com/Nall-chan/BVIP/workflows/Check%20Style/badge.svg)](https://github.com/Nall-chan/BVIP/actions) [![Run Tests](https://github.com/Nall-chan/BVIP/workflows/Run%20Tests/badge.svg)](https://github.com/Nall-chan/BVIP/actions)  
@@ -88,6 +88,11 @@ Geräte, die auf die Suche nicht antworten (z. B. in einem anderen Netz), werden
 | RCP Plus Discovery | Discovery    | BVIP   | {7013126D-4AAB-41C2-BAE0-FD7A5C59B89C} |
 
 ### 2. Changelog
+
+Version 3.12:  
+ - Cam Images: Eigene Kachel im Design der Kachel-Visualisierung (Farben, hell/dunkel), gleich aufgebaut wie im ONVIF-Modul. Der Inhalt richtet sich nach der Größe der Kachel: 1 × 1 zeigt nur das Bild, die PTZ-Steuerung erscheint ab 2 × 2, die Preset-Tasten ab 3 × 2  
+ - Cam Images: Das Bild füllt die Kachel auch bei kleiner Auflösung. Ohne Stream erscheint ein Hinweis mit „Neu laden“, ohne Verbindung zum Gerät ist die Steuerung abgeblendet  
+ - Cam Images: Die Kamera stoppt auch, wenn die Kachel während einer Bewegung verdeckt, verkleinert oder geschlossen wird  
 
 Version 3.11:  
  - Splitter: Die Option „Zertifikat prüfen“ entfällt. Die Zertifikatsprüfung wird in der I/O-Instanz (Client Socket) eingestellt; Cam Images übernimmt sie von dort für Snapshots über HTTPS  
