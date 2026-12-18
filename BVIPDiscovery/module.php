@@ -395,7 +395,6 @@ class RCPPlusDiscovery extends IPSModuleStrict
 
     private function DiscoverDevices(): array
     {
-        $this->LogMessage($this->Translate('Background discovery of RCP Plus devices'), KL_NOTIFY);
         $DeviceData = [];
         $socket = socket_create(AF_INET, SOCK_DGRAM, SOL_UDP);
         if (!$socket) {

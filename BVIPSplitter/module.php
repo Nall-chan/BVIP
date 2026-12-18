@@ -155,6 +155,10 @@ class RCPPlusSplitter extends IPSModuleStrict
         if ($this->ParentID > 0) {
             // GetConfigurationForParent sperrt die Werte nur in der Konsole, gesetzt werden sie hier (wie im Kodi-Splitter).
             $this->WriteParentConfig();
+            // IPS_ApplyChanges des IO ist zugleich der Neuaufbau der Verbindung und deshalb immer nötig, auch ohne geänderte Werte:
+            // InitBuffers hat Empfangspuffer, FrameID und Sitzung zurückgesetzt, der Tunnel (HTTP/HTTPS) beginnt nur auf einer neuen
+            // Verbindung, und das Gerät hält Anmeldung und registrierte Meldungen je Verbindung. Eine neue Anmeldung über die offene
+            // Verbindung ist nicht verlässlich (halbe Frames, alte Antworten im Datenstrom). Die Anmeldung folgt über IOChangeState.
             IPS_ApplyChanges($this->ParentID);
         }
     }
@@ -498,8 +502,11 @@ class RCPPlusSplitter extends IPSModuleStrict
 
     /**
      * Überträgt die vom Splitter verwalteten Werte (Port, TLS) in den IO.
+     * Beide hängen vom gewählten Protokoll ab (RCP+ 1756, HTTP 80, HTTPS 443 mit SSL, oder eigener Port)
+     * und müssen nach einem Protokollwechsel im Splitter sofort im IO stehen.
      * GetConfigurationForParent wird nur von der Konsole genutzt und sperrt diese Felder dort,
-     * daher setzt der Splitter sie selbst. IPS_ApplyChanges des IO erfolgt durch den Aufrufer.
+     * daher setzt der Splitter sie selbst, und nur bei Abweichung. Andere Eigenschaften des IO
+     * (Host, Zertifikatsprüfung, Öffnen) bleiben beim Nutzer. IPS_ApplyChanges des IO erfolgt durch den Aufrufer.
      */
     private function WriteParentConfig(): void
     {
